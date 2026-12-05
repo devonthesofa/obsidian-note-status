@@ -91,7 +91,8 @@
 }
 
 .note-status-section__header {
-	height: 100%;
+	/* Size to the content instead of Obsidian's fixed button height. */
+	height: auto;
 	width: 100%;
 	display: flex;
 	align-items: flex-start;
