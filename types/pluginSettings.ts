@@ -58,6 +58,7 @@ export type PluginSettings = {
 	fileExplorerLeftBorder: boolean; // Whether to display a colored border on the explorer item
 	fileExplorerStatusDot: boolean; // Whether to append a small colored dot next to the filename
 	fileExplorerUnderlineFileName: boolean; // Whether to underline the filename using the status color
+	showStatusPillsInBases: boolean; // Whether to style status property values in Bases views
 	enableExperimentalFeatures: boolean; // Gate for experimental features
 	enableStatusDashboard: boolean; // Toggle for the status dashboard experiment
 	enableGroupedStatusView: boolean; // Toggle for the grouped status view experiment

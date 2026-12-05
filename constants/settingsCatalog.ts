@@ -43,6 +43,12 @@ export const SETTINGS_SECTIONS = [
 			"Icon placement, hiding unknown, and visual styling options.",
 	},
 	{
+		id: "bases",
+		label: "Bases",
+		description:
+			"Status pills for the status property in Bases card and table views.",
+	},
+	{
 		id: "unknown-appearance",
 		label: "Unknown / No-Status Appearance",
 		description: "Fallback icon and color when a note lacks status.",
@@ -248,6 +254,15 @@ export const SEARCHABLE_SETTINGS = {
 		name: "Status icon color",
 		description:
 			"Decide whether icons use their configured status colors or inherit the theme default.",
+	},
+
+	// Bases
+	showStatusPillsInBases: {
+		section: "bases",
+		name: "Style statuses in Bases views",
+		description:
+			"Show the status property values in Bases card and table views as pills with the status color and icon. Add the status property to a view to see them.",
+		aliases: ["cards", "table", "pill", "base"],
 	},
 
 	// Unknown / No-Status Appearance

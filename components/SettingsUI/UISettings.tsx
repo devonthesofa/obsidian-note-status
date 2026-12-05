@@ -312,6 +312,22 @@ export const FileExplorerSettings: React.FC<Props> = ({
 	);
 };
 
+export const BasesSettings: React.FC<Props> = ({ settings, onChange }) => (
+	<div className="ui-settings__group">
+		<h3>Bases</h3>
+
+		<SettingItem setting="showStatusPillsInBases">
+			<input
+				type="checkbox"
+				checked={settings.showStatusPillsInBases}
+				onChange={(e) =>
+					onChange("showStatusPillsInBases", e.target.checked)
+				}
+			/>
+		</SettingItem>
+	</div>
+);
+
 export const UnknownStatusAppearanceSettings: React.FC<Props> = ({
 	settings,
 	onChange,

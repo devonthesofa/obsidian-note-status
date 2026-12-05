@@ -1,0 +1,29 @@
+/* Status values in Bases views (cards, table, list) */
+.note-status-bases-pill {
+	--note-status-pill-color: var(--text-accent);
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-1);
+	padding: 0 var(--size-4-1);
+	border-radius: var(--radius-s);
+	border: 1px solid
+		color-mix(in srgb, var(--note-status-pill-color) 45%, transparent);
+	background-color: color-mix(
+		in srgb,
+		var(--note-status-pill-color) 15%,
+		transparent
+	);
+	color: var(--text-normal);
+	line-height: var(--line-height-tight);
+}
+
+.note-status-bases-pill__icon {
+	display: inline-flex;
+	align-items: center;
+	color: var(--note-status-pill-color);
+}
+
+.note-status-bases-pill__icon svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
