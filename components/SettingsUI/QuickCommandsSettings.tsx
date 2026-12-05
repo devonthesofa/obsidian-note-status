@@ -2,6 +2,10 @@ import { PluginSettings, StatusTemplate } from "@/types/pluginSettings";
 import React, { useCallback, useMemo } from "react";
 import { StatusGroup } from "./StatusGroup";
 import { NoStatusesMessage } from "./NoStatusesMessage";
+import {
+	SEARCHABLE_SETTINGS,
+	settingAnchorProps,
+} from "@/constants/settingsCatalog";
 
 export type Props = {
 	settings: PluginSettings;
@@ -71,7 +75,9 @@ export const QuickCommandsSettings: React.FC<Props> = ({
 
 	return (
 		<div className="quick-commands-settings">
-			<h3>Quick status commands</h3>
+			<h3 {...settingAnchorProps("quickStatusCommands")}>
+				{SEARCHABLE_SETTINGS.quickStatusCommands.name}
+			</h3>
 			<p>
 				Select which statuses should have dedicated commands in the
 				command palette. These can be assigned hotkeys for quick access.

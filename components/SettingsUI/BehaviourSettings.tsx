@@ -22,10 +22,7 @@ export const BehaviourSettings: React.FC<Props> = ({ settings, onChange }) => {
 		<div>
 			<h3>Status tag</h3>
 
-			<SettingItem
-				name="Default status for new notes"
-				description="Automatically apply this status to newly created notes."
-			>
+			<SettingItem setting="defaultStatusForNewNotes">
 				<select
 					value={settings.defaultStatusForNewNotes || ""}
 					onChange={(e) => {
@@ -55,10 +52,7 @@ export const BehaviourSettings: React.FC<Props> = ({ settings, onChange }) => {
 				</select>
 			</SettingItem>
 
-			<SettingItem
-				name="Enable multiple statuses"
-				description="Allow notes to have multiple statuses at the same time"
-			>
+			<SettingItem setting="useMultipleStatuses">
 				<input
 					type="checkbox"
 					checked={settings.useMultipleStatuses}
@@ -68,10 +62,7 @@ export const BehaviourSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Single status format"
-				description="Choose how the status frontmatter value is stored when multiple statuses are disabled. String format improves compatibility with plugins like TaskNotes."
-			>
+			<SettingItem setting="singleStatusStorageMode">
 				<select
 					disabled={settings.useMultipleStatuses}
 					value={settings.singleStatusStorageMode || "list"}
@@ -84,10 +75,7 @@ export const BehaviourSettings: React.FC<Props> = ({ settings, onChange }) => {
 				</select>
 			</SettingItem>
 
-			<SettingItem
-				name="Apply status recursively to subfolders"
-				description="Show a folder context menu option that also processes notes inside nested folders."
-			>
+			<SettingItem setting="applyStatusRecursivelyToSubfolders">
 				<input
 					type="checkbox"
 					checked={
@@ -102,10 +90,7 @@ export const BehaviourSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Status tag prefix"
-				description="YAML frontmatter tag name for status (default: obsidian-note-status)"
-			>
+			<SettingItem setting="tagPrefix">
 				<input
 					type="text"
 					value={settings.tagPrefix}
@@ -117,10 +102,7 @@ export const BehaviourSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Strict status validation"
-				description="Only show statuses that are defined in templates or custom statuses. ⚠️ WARNING: When enabled, any unknown statuses will be automatically removed when modifying file statuses."
-			>
+			<SettingItem setting="strictStatuses">
 				<input
 					type="checkbox"
 					checked={settings.strictStatuses || false}
@@ -130,21 +112,14 @@ export const BehaviourSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Frontmatter mappings"
-				description="Map templates or individual statuses to specific YAML keys. These mappings only apply to Markdown files with frontmatter."
-				vertical
-			>
+			<SettingItem setting="statusFrontmatterMappings" vertical>
 				<FrontmatterMappingsSettings
 					settings={settings}
 					onChange={onChange}
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Write mapped tags to default status tag"
-				description="When enabled, statuses mapped to custom frontmatter keys are also written to the default status tag."
-			>
+			<SettingItem setting="writeMappedTagsToDefault">
 				<input
 					type="checkbox"
 					checked={settings.writeMappedTagsToDefault || false}
@@ -154,10 +129,7 @@ export const BehaviourSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Vault size limit"
-				description="Disable dashboard and grouped view for vaults with more notes than this limit to improve performance. Set to 0 to disable this feature."
-			>
+			<SettingItem setting="vaultSizeLimit">
 				<input
 					type="number"
 					min="0"

@@ -1,12 +1,19 @@
-import SettingsUI from "@/components/SettingsUI";
+import SettingsUI, { SettingRevealRequest } from "@/components/SettingsUI";
 import settingsService from "@/core/settingsService";
-import { Plugin, PluginSettingTab } from "obsidian";
+import { Plugin, PluginSettingTab, SettingDefinitionItem } from "obsidian";
+import { flushSync } from "react-dom";
 import { createRoot, Root } from "react-dom/client";
+import {
+	SettingsSearchIndex,
+	findSettingElement,
+	getSettingSection,
+} from "./settingsSearch";
 
 export class PluginSettingIntegration extends PluginSettingTab {
 	private static instance: PluginSettingIntegration | null = null;
 	private root: Root | null = null;
 	private plugin: Plugin;
+	private searchIndex: SettingsSearchIndex | null = null;
 
 	constructor(plugin: Plugin) {
 		if (PluginSettingIntegration.instance) {
@@ -22,31 +29,68 @@ export class PluginSettingIntegration extends PluginSettingTab {
 		this.plugin.addSettingTab(this);
 	}
 
-	display(): void {
-		const { containerEl } = this;
+	/**
+	 * Indexes the settings for Obsidian's settings search (1.13+). Earlier
+	 * versions never call it. The tab keeps rendering its own UI in display().
+	 */
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		this.searchIndex ??= new SettingsSearchIndex();
+		return this.searchIndex.getDefinitions();
+	}
 
-		if (this.root) {
-			this.root.unmount();
-			this.root = null;
+	/**
+	 * Called by Obsidian (1.13+, not part of the public API) when the user
+	 * picks a search result, to scroll to and highlight the setting. Obsidian's
+	 * own implementation only knows the rows it renders, so open the setting's
+	 * section synchronously and return its element.
+	 */
+	getElementForDefinition(definition: unknown): HTMLElement | null {
+		const settingId = this.searchIndex?.getSettingId(definition);
+		if (!settingId) {
+			return null;
 		}
-		containerEl.empty();
-		this.root = createRoot(containerEl);
 
-		this.root.render(
+		// When this tab was already the active one, Obsidian navigates to the
+		// result without calling display(), so the content may not exist yet.
+		if (!this.root) {
+			this.display();
+		}
+		flushSync(() =>
+			this.renderSettings({ sectionId: getSettingSection(settingId) }),
+		);
+		return findSettingElement(this.containerEl, settingId);
+	}
+
+	display(): void {
+		this.unmount();
+		this.containerEl.empty();
+		this.root = createRoot(this.containerEl);
+		this.renderSettings();
+	}
+
+	hide(): void {
+		this.unmount();
+	}
+
+	private unmount(): void {
+		this.root?.unmount();
+		this.root = null;
+	}
+
+	private renderSettings(reveal?: SettingRevealRequest): void {
+		this.root?.render(
 			<SettingsUI
 				settings={settingsService.settings}
 				onChange={(key, value) => {
 					settingsService.setValue(key, value);
 				}}
+				reveal={reveal}
 			/>,
 		);
 	}
 
 	destroy(): void {
-		if (this.root) {
-			this.root.unmount();
-			this.root = null;
-		}
+		this.unmount();
 		PluginSettingIntegration.instance = null;
 	}
 }

@@ -20,10 +20,7 @@ export const StatusBarSettings: React.FC<Props> = ({ settings, onChange }) => {
 		<div className="ui-settings__group">
 			<h3>Status Bar</h3>
 
-			<SettingItem
-				name="Show status icon in status bar"
-				description="Display a status icon in the status bar with the current note status."
-			>
+			<SettingItem setting="showStatusBar">
 				<input
 					type="checkbox"
 					checked={settings.showStatusBar}
@@ -31,10 +28,7 @@ export const StatusBarSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Hide icon when note has no status"
-				description="Automatically hide the status icon whenever the current note does not have a status."
-			>
+			<SettingItem setting="autoHideStatusBar">
 				<input
 					type="checkbox"
 					checked={settings.autoHideStatusBar}
@@ -42,10 +36,7 @@ export const StatusBarSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Show status overview popup"
-				description="Show a popup listing statuses when hovering or interacting with the status icon."
-			>
+			<SettingItem setting="enableStatusOverviewPopup">
 				<input
 					type="checkbox"
 					checked={settings.enableStatusOverviewPopup ?? true}
@@ -53,10 +44,7 @@ export const StatusBarSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Show template names next to status"
-				description="Control how the template name is shown alongside the current status."
-			>
+			<SettingItem setting="statusBarShowTemplateName">
 				<Select
 					options={[
 						{
@@ -79,10 +67,7 @@ export const StatusBarSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Status bar badge style"
-				description="Match the file explorer visuals: accent stripe, solid fill, or dot marker."
-			>
+			<SettingItem setting="statusBarBadgeStyle">
 				<Select
 					options={[
 						{ value: "accent", display: "Accent stripe (default)" },
@@ -94,10 +79,7 @@ export const StatusBarSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Status bar badge content"
-				description="Choose whether the badge shows icon, text, both, or an empty accent."
-			>
+			<SettingItem setting="statusBarBadgeContentMode">
 				<Select
 					options={[
 						{
@@ -119,10 +101,7 @@ export const StatusBarSettings: React.FC<Props> = ({ settings, onChange }) => {
 
 			<h4>No Status Display</h4>
 
-			<SettingItem
-				name="Custom text when note has no status"
-				description="Pick what text should be shown in the status bar when a note does not have a status."
-			>
+			<SettingItem setting="statusBarNoStatusText">
 				<Input
 					variant="text"
 					value={settings.statusBarNoStatusText}
@@ -134,10 +113,7 @@ export const StatusBarSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Show icon when note has no status"
-				description="Display the unknown status icon in the status bar next to the custom text."
-			>
+			<SettingItem setting="statusBarShowNoStatusIcon">
 				<input
 					type="checkbox"
 					checked={settings.statusBarShowNoStatusIcon || false}
@@ -145,10 +121,7 @@ export const StatusBarSettings: React.FC<Props> = ({ settings, onChange }) => {
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Show text when note has no status"
-				description="Display the custom text in the status bar whenever no status is set."
-			>
+			<SettingItem setting="statusBarShowNoStatusText">
 				<input
 					type="checkbox"
 					checked={settings.statusBarShowNoStatusText ?? true}
@@ -172,10 +145,7 @@ export const EditorToolbarSettings: React.FC<Props> = ({
 		<div className="ui-settings__group">
 			<h3>Editor Toolbar</h3>
 
-			<SettingItem
-				name="Show editor toolbar button"
-				description="Add a button to the editor toolbar to change the note status."
-			>
+			<SettingItem setting="showEditorToolbarButton">
 				<input
 					type="checkbox"
 					checked={settings.showEditorToolbarButton ?? true}
@@ -183,10 +153,7 @@ export const EditorToolbarSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Editor toolbar button position"
-				description="Choose where the status button should appear in the editor toolbar."
-			>
+			<SettingItem setting="editorToolbarButtonPosition">
 				<Select
 					options={[
 						{ value: "left", display: "Left side of toolbar" },
@@ -208,10 +175,7 @@ export const EditorToolbarSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Show toolbar button for"
-				description="Control which editors should display the toolbar button."
-			>
+			<SettingItem setting="editorToolbarButtonDisplay">
 				<Select
 					options={[
 						{ value: "all-notes", display: "All open notes" },
@@ -242,10 +206,7 @@ export const FileExplorerSettings: React.FC<Props> = ({
 		<div className="ui-settings__group">
 			<h3>File Explorer</h3>
 
-			<SettingItem
-				name="Show status icons in file explorer"
-				description="Display a status icon for each file inside the file explorer."
-			>
+			<SettingItem setting="showStatusIconsInExplorer">
 				<input
 					type="checkbox"
 					checked={settings.showStatusIconsInExplorer}
@@ -253,10 +214,7 @@ export const FileExplorerSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Status icon position in file explorer"
-				description="Choose where the icon should be rendered next to the file name."
-			>
+			<SettingItem setting="fileExplorerIconPosition">
 				<Select
 					options={[
 						{ display: "Filename left", value: "file-name-left" },
@@ -270,10 +228,7 @@ export const FileExplorerSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Hide icon when file status is unknown"
-				description="Do not render a status icon in the explorer when a note status cannot be determined."
-			>
+			<SettingItem setting="hideUnknownStatusInExplorer">
 				<input
 					type="checkbox"
 					checked={settings.hideUnknownStatusInExplorer || false}
@@ -281,10 +236,7 @@ export const FileExplorerSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Color filename text using status color"
-				description="Apply the active status color to the filename text inside the file explorer."
-			>
+			<SettingItem setting="fileExplorerColorFileName">
 				<input
 					type="checkbox"
 					checked={settings.fileExplorerColorFileName || false}
@@ -292,10 +244,7 @@ export const FileExplorerSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Color the file explorer block based on status"
-				description="Tint the entire file explorer list item with the active status color."
-			>
+			<SettingItem setting="fileExplorerColorBlock">
 				<input
 					type="checkbox"
 					checked={settings.fileExplorerColorBlock || false}
@@ -305,10 +254,7 @@ export const FileExplorerSettings: React.FC<Props> = ({
 
 			<h4>Additional status visualization in file explorer</h4>
 
-			<SettingItem
-				name="Show colored left border"
-				description="Render a subtle colored strip on the left edge of the file explorer item."
-			>
+			<SettingItem setting="fileExplorerLeftBorder">
 				<input
 					type="checkbox"
 					checked={settings.fileExplorerLeftBorder || false}
@@ -316,10 +262,7 @@ export const FileExplorerSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Show colored status dot"
-				description="Append a compact colored dot next to the filename as an extra status indicator."
-			>
+			<SettingItem setting="fileExplorerStatusDot">
 				<input
 					type="checkbox"
 					checked={settings.fileExplorerStatusDot || false}
@@ -327,10 +270,7 @@ export const FileExplorerSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Underline filename with status color"
-				description="Adds a colored underline below the filename without changing the text color."
-			>
+			<SettingItem setting="fileExplorerUnderlineFileName">
 				<input
 					type="checkbox"
 					checked={settings.fileExplorerUnderlineFileName || false}
@@ -338,10 +278,7 @@ export const FileExplorerSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Status icon frame"
-				description="Choose whether to display a frame around the status icon inside the file explorer."
-			>
+			<SettingItem setting="fileExplorerIconFrame">
 				<Select
 					options={[
 						{ value: "never", display: "Never show a frame" },
@@ -354,10 +291,7 @@ export const FileExplorerSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Status icon color"
-				description="Decide whether icons use their configured status colors or inherit the theme default."
-			>
+			<SettingItem setting="fileExplorerIconColorMode">
 				<Select
 					options={[
 						{
@@ -385,11 +319,7 @@ export const UnknownStatusAppearanceSettings: React.FC<Props> = ({
 	<div className="ui-settings__group">
 		<h3>Unknown / No-Status Appearance</h3>
 
-		<SettingItem
-			name="Icon for unknown status"
-			description="Emoji or Lucide icon name displayed whenever a note does not have a status."
-			vertical
-		>
+		<SettingItem setting="unknownStatusIcon" vertical>
 			<IconSelectionField
 				emojiValue={settings.unknownStatusIcon}
 				onEmojiChange={(value) => onChange("unknownStatusIcon", value)}
@@ -404,10 +334,7 @@ export const UnknownStatusAppearanceSettings: React.FC<Props> = ({
 			/>
 		</SettingItem>
 
-		<SettingItem
-			name="Color for unknown status"
-			description="Hex color used for unknown statuses (e.g., #8b949e)."
-		>
+		<SettingItem setting="unknownStatusColor">
 			<Input
 				variant="color"
 				value={settings.unknownStatusColor || "#8b949e"}
@@ -431,10 +358,7 @@ export const ExperimentalSettings: React.FC<Props> = ({
 		<div className="ui-settings__group">
 			<h3>Experimental features</h3>
 
-			<SettingItem
-				name="Enable experimental features"
-				description="Unlock beta views that are still under development."
-			>
+			<SettingItem setting="enableExperimentalFeatures">
 				<input
 					type="checkbox"
 					checked={settings.enableExperimentalFeatures || false}
@@ -442,10 +366,7 @@ export const ExperimentalSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Enable status dashboard"
-				description="Show the ribbon shortcut to open the status dashboard view."
-			>
+			<SettingItem setting="enableStatusDashboard">
 				<input
 					type="checkbox"
 					disabled={!settings.enableExperimentalFeatures}
@@ -454,10 +375,7 @@ export const ExperimentalSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Enable grouped status view"
-				description="Show the ribbon shortcut to open the grouped status view."
-			>
+			<SettingItem setting="enableGroupedStatusView">
 				<input
 					type="checkbox"
 					disabled={!settings.enableExperimentalFeatures}

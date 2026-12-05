@@ -18,8 +18,6 @@ export default defineConfig([
 		rules: {
 			"@typescript-eslint/no-unused-vars": ["error", { args: "none" }],
 			"@typescript-eslint/no-empty-function": "off",
-			// Settings definitions were introduced after the supported minimum.
-			"obsidianmd/settings-tab/prefer-setting-definitions": "off",
 		},
 	},
 ]);
