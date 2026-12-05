@@ -2,3 +2,9 @@ tagVersionPrefix: ""
 
 allowBuilds:
     esbuild: true
+
+overrides:
+    # @microsoft/eslint-plugin-sdl pins eslint-plugin-n 17.10.3, whose minimatch 9
+    # has no patched release (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4).
+    # 17.24.0 is the same major and no longer depends on minimatch.
+    "@microsoft/eslint-plugin-sdl>eslint-plugin-n": 17.24.0
