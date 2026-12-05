@@ -27,7 +27,7 @@
 		"@types/react": "^18.2.0",
 		"@types/react-dom": "^18.2.0",
 		"commander": "13.1.0",
-		"esbuild": "0.17.3",
+		"esbuild": "0.28.2",
 		"eslint": "9.39.4",
 		"eslint-plugin-obsidianmd": "0.5.1",
 		"husky": "^8.0.0",
