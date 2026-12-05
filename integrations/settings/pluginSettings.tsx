@@ -31,7 +31,8 @@ export class PluginSettingIntegration extends PluginSettingTab {
 
 	/**
 	 * Indexes the settings for Obsidian's settings search (1.13+). Earlier
-	 * versions never call it. The tab keeps rendering its own UI in display().
+	 * versions never call it. The definitions carry no controls: the tab keeps
+	 * rendering its own UI (see renderTab).
 	 */
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		this.searchIndex ??= new SettingsSearchIndex();
@@ -50,8 +51,7 @@ export class PluginSettingIntegration extends PluginSettingTab {
 			return null;
 		}
 
-		// When this tab was already the active one, Obsidian navigates to the
-		// result without calling display(), so the content may not exist yet.
+		// Render the UI first if Obsidian has not rendered this tab yet.
 		if (!this.root) {
 			this.display();
 		}
@@ -59,6 +59,16 @@ export class PluginSettingIntegration extends PluginSettingTab {
 			this.renderSettings({ sectionId: getSettingSection(settingId) }),
 		);
 		return findSettingElement(this.containerEl, settingId);
+	}
+
+	/**
+	 * Called by Obsidian 1.13+ (not part of the public API) to render the tab.
+	 * Its own implementation renders the setting definitions instead of calling
+	 * display() whenever a tab returns any, which would replace this UI with
+	 * rows that have no controls. Earlier versions call display() directly.
+	 */
+	renderTab(): void {
+		this.display();
 	}
 
 	display(): void {
