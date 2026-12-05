@@ -23,6 +23,7 @@ export const DEFAULT_PLUGIN_SETTINGS: PluginSettings = {
 	fileExplorerLeftBorder: false,
 	fileExplorerStatusDot: false,
 	fileExplorerUnderlineFileName: false,
+	showStatusPillsInBases: true,
 	enableExperimentalFeatures: true,
 	enableStatusDashboard: true,
 	enableGroupedStatusView: true,
