@@ -1,8 +1,8 @@
 {
 	"id": "note-status",
 	"name": "Note Status",
-	"version": "3.1.2",
-	"minAppVersion": "0.15.0",
+	"version": "3.1.3",
+	"minAppVersion": "1.7.4",
 	"description": "Track and change note statuses across your vault with templates, bulk folder actions, dashboards, and non-Markdown support.",
 	"author": "Aleix Soler",
 	"authorUrl": "https://aleixsoler.com",
@@ -10,10 +10,5 @@
 		"PayPal": "https://paypal.me/aleixsoler",
 		"Buy Me a Coffee": "https://buymeacoffee.com/aleixsoler"
 	},
-	"isDesktopOnly": false,
-	"license": "MIT",
-	"icon": "tag",
-	"repository": "https://github.com/devonthesofa/obsidian-note-status",
-	"issues": "https://github.com/devonthesofa/obsidian-note-status/issues",
-	"css": "styles.css"
+	"isDesktopOnly": false
 }

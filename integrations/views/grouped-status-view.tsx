@@ -73,8 +73,8 @@ export class GroupedStatusView extends ItemView {
 		files.forEach((file) => {
 			const tFile = BaseNoteStatusService.app.vault.getAbstractFileByPath(
 				file.path,
-			) as TFile;
-			if (!tFile) return;
+			);
+			if (!(tFile instanceof TFile)) return;
 
 			const noteStatusService = new NoteStatusService(tFile);
 			noteStatusService.populateStatuses();
@@ -110,10 +110,10 @@ export class GroupedStatusView extends ItemView {
 	private handleFileClick = (file: FileItem) => {
 		const tFile = BaseNoteStatusService.app.vault.getAbstractFileByPath(
 			file.path,
-		) as TFile;
-		if (tFile) {
+		);
+		if (tFile instanceof TFile) {
 			const leaf = BaseNoteStatusService.app.workspace.getLeaf();
-			leaf.openFile(tFile);
+			leaf.openFile(tFile).catch(console.error);
 		}
 	};
 
@@ -170,7 +170,7 @@ export class GroupedStatusView extends ItemView {
 
 		if (vaultSizeLimit > 0 && files.length > vaultSizeLimit) {
 			// Show disabled message
-			container.createEl("div", {
+			container.createDiv({
 				cls: "grouped-status-view-disabled",
 				text: `Grouped Status View disabled: Vault has ${files.length} files (limit: ${vaultSizeLimit}). You can adjust this limit in plugin settings.`,
 			});

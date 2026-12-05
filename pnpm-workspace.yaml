@@ -1,0 +1,4 @@
+tagVersionPrefix: ""
+
+allowBuilds:
+    esbuild: true

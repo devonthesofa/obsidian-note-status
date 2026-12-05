@@ -96,7 +96,12 @@ export class StatusDashboardView extends ItemView {
 					const scopedIdentifier = status.templateId
 						? `${status.templateId}:${status.name}`
 						: status.name;
-					if (!statusDistribution.hasOwnProperty(scopedIdentifier)) {
+					if (
+						!Object.prototype.hasOwnProperty.call(
+							statusDistribution,
+							scopedIdentifier,
+						)
+					) {
 						statusDistribution[scopedIdentifier] = 0;
 					}
 					statusDistribution[scopedIdentifier]++;
@@ -229,7 +234,9 @@ export class StatusDashboardView extends ItemView {
 
 	private openGroupedView() {
 		const leaf = this.app.workspace.getLeaf();
-		leaf.setViewState({ type: "grouped-status-view", active: true });
+		leaf.setViewState({ type: "grouped-status-view", active: true }).catch(
+			console.error,
+		);
 	}
 
 	private findUnassignedNotes() {
@@ -305,7 +312,7 @@ export class StatusDashboardView extends ItemView {
 
 		if (vaultSizeLimit > 0 && files.length > vaultSizeLimit) {
 			// Show disabled message
-			container.createEl("div", {
+			container.createDiv({
 				cls: "status-dashboard-disabled",
 				text: `Dashboard disabled: Vault has ${files.length} files (limit: ${vaultSizeLimit}). You can adjust this limit in plugin settings.`,
 			});

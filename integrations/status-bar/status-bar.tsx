@@ -25,7 +25,7 @@ export class StatusBarIntegration {
 		eventBus.subscribe(
 			"active-file-change",
 			() => {
-				this.handleActiveFileChange();
+				this.handleActiveFileChange().catch(console.error);
 			},
 			"statusBarIntegrationSubscription1",
 		);
@@ -131,8 +131,10 @@ export class StatusBarIntegration {
 			return;
 		}
 		this.statusBarContainer = this.plugin.addStatusBarItem();
-		this.statusBarContainer.classList.add("mod-clickable");
-		this.statusBarContainer.style.padding = "unset";
+		this.statusBarContainer.classList.add(
+			"mod-clickable",
+			"note-status-bar-item",
+		);
 		this.root = createRoot(this.statusBarContainer);
 	}
 
