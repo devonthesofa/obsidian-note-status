@@ -27,7 +27,16 @@ program
 	.option("-n, --no-status", "Generate notes without status tags")
 	.parse(process.argv);
 
-const options = program.opts();
+interface CliOptions {
+	count: string;
+	output: string;
+	tagPrefix: string;
+	depth: string;
+	maxPerFolder: string;
+	status: boolean;
+}
+
+const options = program.opts<CliOptions>();
 
 // Validate options
 const noteCount = parseInt(options.count, 10);

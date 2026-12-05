@@ -32,7 +32,7 @@ export const StatusDistributionChart = ({
 	}, [vaultStats.statusDistribution]);
 
 	const statusMap = useMemo(() => {
-		const map = new Map();
+		const map = new Map<string, NoteStatus>();
 		availableStatuses.forEach((s) => {
 			const scopedIdentifier = s.templateId
 				? `${s.templateId}:${s.name}`

@@ -103,8 +103,10 @@ class SettingsService {
 		});
 	}
 
-	private async loadSettings() {
-		const loadedData = await this.plugin.loadData();
+	private async loadSettings(): Promise<Partial<PluginSettings> | null> {
+		// data.json is written by this plugin, so it holds a partial settings object.
+		const loadedData =
+			(await this.plugin.loadData()) as Partial<PluginSettings> | null;
 		this.settings = this.mergeSettings(DEFAULT_PLUGIN_SETTINGS, loadedData);
 		this.deduplicateTemplates();
 		return loadedData;
@@ -254,12 +256,17 @@ class SettingsService {
 				return;
 			}
 			const content = await this.plugin.app.vault.adapter.read(path);
-			const data = JSON.parse(content);
-			if (!data || typeof data !== "object" || Array.isArray(data)) {
+			const parsed: unknown = JSON.parse(content);
+			if (
+				!parsed ||
+				typeof parsed !== "object" ||
+				Array.isArray(parsed)
+			) {
 				throw new Error(
 					"The settings file must contain a JSON object.",
 				);
 			}
+			const data = parsed as Record<string, unknown>;
 
 			// Determine which keys we should actually apply based on CURRENT settings
 			const allowedKeys = new Set<keyof PluginSettings>();
