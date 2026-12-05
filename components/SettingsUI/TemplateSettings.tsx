@@ -12,6 +12,10 @@ import {
 	generateTemplateId,
 	isTemplateNameUnique,
 } from "@/utils/templateUtils";
+import {
+	SEARCHABLE_SETTINGS,
+	settingAnchorProps,
+} from "@/constants/settingsCatalog";
 
 interface TemplateSettingsProps {
 	settings: PluginSettings;
@@ -206,7 +210,9 @@ export const TemplateSettings: React.FC<TemplateSettingsProps> = ({
 	if (showEditor) {
 		return (
 			<div>
-				<h3>Status templates</h3>
+				<h3 {...settingAnchorProps("templates")}>
+					{SEARCHABLE_SETTINGS.templates.name}
+				</h3>
 				<TemplateEditorModal
 					template={editingTemplate}
 					onSave={handleSaveTemplate}
@@ -219,7 +225,9 @@ export const TemplateSettings: React.FC<TemplateSettingsProps> = ({
 	if (showShare && sharingTemplate) {
 		return (
 			<div>
-				<h3>Status templates</h3>
+				<h3 {...settingAnchorProps("templates")}>
+					{SEARCHABLE_SETTINGS.templates.name}
+				</h3>
 				<MarketplaceShareModal
 					template={sharingTemplate}
 					onClose={handleCancelShare}
@@ -231,7 +239,9 @@ export const TemplateSettings: React.FC<TemplateSettingsProps> = ({
 	if (showMarketplace) {
 		return (
 			<div>
-				<h3>Status templates</h3>
+				<h3 {...settingAnchorProps("templates")}>
+					{SEARCHABLE_SETTINGS.templates.name}
+				</h3>
 				<MarketplaceBrowseModal
 					installedTemplates={settings.templates}
 					onInstall={handleInstallTemplate}
@@ -243,7 +253,9 @@ export const TemplateSettings: React.FC<TemplateSettingsProps> = ({
 
 	return (
 		<div>
-			<h3>Status templates</h3>
+			<h3 {...settingAnchorProps("templates")}>
+				{SEARCHABLE_SETTINGS.templates.name}
+			</h3>
 			<p>
 				Browse the marketplace to find common status workflows or create
 				your own custom templates.

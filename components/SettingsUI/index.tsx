@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Notice } from "obsidian";
 import { PluginSettings } from "@/types/pluginSettings";
+import {
+	SETTINGS_SECTIONS,
+	SettingsSectionId,
+} from "@/constants/settingsCatalog";
 import { TemplateSettings } from "./TemplateSettings";
 import { BehaviourSettings } from "./BehaviourSettings";
 import { CustomStatusSettings } from "./CustomStatusSettings";
@@ -14,38 +18,37 @@ import {
 	UnknownStatusAppearanceSettings,
 } from "./UISettings";
 
+/** Asks the UI to open the section that contains a setting. */
+export type SettingRevealRequest = {
+	sectionId: SettingsSectionId;
+};
+
 export type Props = {
 	settings: PluginSettings;
 	onChange: (key: keyof PluginSettings, value: unknown) => void;
+	/** A new object opens its section, even if the user collapsed it before. */
+	reveal?: SettingRevealRequest;
 };
 
-type SectionId =
-	| "templates-statuses"
-	| "quick-actions"
-	| "status-bar"
-	| "editor-toolbar"
-	| "file-explorer"
-	| "unknown-appearance"
-	| "behavior-storage"
-	| "synchronization"
-	| "experimental-features";
-
-type SectionDefinition = {
-	id: SectionId;
-	label: string;
-	description: string;
-	content: React.ReactNode;
-};
-
-const SettingsUI: React.FC<Props> = ({ settings, onChange }) => {
+const SettingsUI: React.FC<Props> = ({ settings, onChange, reveal }) => {
 	const [localSettings, setLocalSettings] = useState(settings);
 	const [expandedSections, setExpandedSections] = useState<
-		Partial<Record<SectionId, boolean>>
+		Partial<Record<SettingsSectionId, boolean>>
 	>({});
 
 	useEffect(() => {
 		setLocalSettings(settings);
 	}, [settings]);
+
+	// Adjust state while rendering so the section is open in the same render:
+	// the settings search looks for the setting element right after rendering.
+	const [handledReveal, setHandledReveal] = useState<
+		SettingRevealRequest | undefined
+	>(undefined);
+	if (reveal && reveal !== handledReveal) {
+		setHandledReveal(reveal);
+		setExpandedSections((prev) => ({ ...prev, [reveal.sectionId]: true }));
+	}
 
 	const handleChange = (key: keyof PluginSettings, value: unknown) => {
 		setLocalSettings((prev) => ({ ...prev, [key]: value }));
@@ -63,122 +66,72 @@ const SettingsUI: React.FC<Props> = ({ settings, onChange }) => {
 			});
 	};
 
-	const sections: SectionDefinition[] = [
-		{
-			id: "templates-statuses",
-			label: "Templates & Statuses",
-			description:
-				"Enable predefined workflows or define your own statuses.",
-			content: (
-				<div className="note-status-settings__stack">
-					<TemplateSettings
-						settings={localSettings}
-						onChange={handleChange}
-					/>
-					<CustomStatusSettings
-						settings={localSettings}
-						onChange={handleChange}
-					/>
-				</div>
-			),
-		},
-		{
-			id: "quick-actions",
-			label: "Quick Actions",
-			description: "Choose statuses with command palette shortcuts.",
-			content: (
-				<QuickCommandsSettings
+	const sectionContent: Record<SettingsSectionId, React.ReactNode> = {
+		"templates-statuses": (
+			<div className="note-status-settings__stack">
+				<TemplateSettings
 					settings={localSettings}
 					onChange={handleChange}
 				/>
-			),
-		},
-		{
-			id: "status-bar",
-			label: "Status Bar",
-			description:
-				"Icon, popup, badge style/content, and no-status behavior.",
-			content: (
-				<StatusBarSettings
+				<CustomStatusSettings
 					settings={localSettings}
 					onChange={handleChange}
 				/>
-			),
-		},
-		{
-			id: "editor-toolbar",
-			label: "Editor Toolbar",
-			description: "Button placement and visibility across panes.",
-			content: (
-				<EditorToolbarSettings
-					settings={localSettings}
-					onChange={handleChange}
-				/>
-			),
-		},
-		{
-			id: "file-explorer",
-			label: "File Explorer",
-			description:
-				"Icon placement, hiding unknown, and visual styling options.",
-			content: (
-				<FileExplorerSettings
-					settings={localSettings}
-					onChange={handleChange}
-				/>
-			),
-		},
-		{
-			id: "unknown-appearance",
-			label: "Unknown / No-Status Appearance",
-			description: "Fallback icon and color when a note lacks status.",
-			content: (
-				<UnknownStatusAppearanceSettings
-					settings={localSettings}
-					onChange={handleChange}
-				/>
-			),
-		},
-		{
-			id: "behavior-storage",
-			label: "Behavior & Storage",
-			description:
-				"Multi-status mode, tag key, mappings, and vault safeguards.",
-			content: (
-				<BehaviourSettings
-					settings={localSettings}
-					onChange={handleChange}
-				/>
-			),
-		},
-		{
-			id: "synchronization",
-			label: "Synchronization",
-			description:
-				"Keep custom statuses and templates in sync across multiple devices.",
-			content: (
-				<SynchronizationSettings
-					settings={localSettings}
-					onChange={handleChange}
-				/>
-			),
-		},
-		{
-			id: "experimental-features",
-			label: "Experimental Features",
-			description: "Opt into dashboard and grouped view previews.",
-			content: (
-				<ExperimentalSettings
-					settings={localSettings}
-					onChange={handleChange}
-				/>
-			),
-		},
-	];
+			</div>
+		),
+		"quick-actions": (
+			<QuickCommandsSettings
+				settings={localSettings}
+				onChange={handleChange}
+			/>
+		),
+		"status-bar": (
+			<StatusBarSettings
+				settings={localSettings}
+				onChange={handleChange}
+			/>
+		),
+		"editor-toolbar": (
+			<EditorToolbarSettings
+				settings={localSettings}
+				onChange={handleChange}
+			/>
+		),
+		"file-explorer": (
+			<FileExplorerSettings
+				settings={localSettings}
+				onChange={handleChange}
+			/>
+		),
+		"unknown-appearance": (
+			<UnknownStatusAppearanceSettings
+				settings={localSettings}
+				onChange={handleChange}
+			/>
+		),
+		"behavior-storage": (
+			<BehaviourSettings
+				settings={localSettings}
+				onChange={handleChange}
+			/>
+		),
+		synchronization: (
+			<SynchronizationSettings
+				settings={localSettings}
+				onChange={handleChange}
+			/>
+		),
+		"experimental-features": (
+			<ExperimentalSettings
+				settings={localSettings}
+				onChange={handleChange}
+			/>
+		),
+	};
 
 	return (
 		<div className="note-status-settings">
-			{sections.map((section) => {
+			{SETTINGS_SECTIONS.map((section) => {
 				const isOpen = expandedSections[section.id] ?? false;
 				return (
 					<div
@@ -215,7 +168,7 @@ const SettingsUI: React.FC<Props> = ({ settings, onChange }) => {
 						</button>
 						{isOpen ? (
 							<div className="note-status-section__content">
-								{section.content}
+								{sectionContent[section.id]}
 							</div>
 						) : null}
 					</div>

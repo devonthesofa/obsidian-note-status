@@ -70,10 +70,7 @@ export const CustomStatusSettings: React.FC<Props> = ({
 		<div>
 			<h3>Custom Statuses</h3>
 
-			<SettingItem
-				name="Use only custom statuses"
-				description="Hide default template statuses and use only your custom statuses"
-			>
+			<SettingItem setting="useCustomStatusesOnly">
 				<input
 					type="checkbox"
 					checked={settings.useCustomStatusesOnly || false}
@@ -83,11 +80,7 @@ export const CustomStatusSettings: React.FC<Props> = ({
 				/>
 			</SettingItem>
 
-			<SettingItem
-				name="Custom statuses"
-				description="Create custom statuses with emoji icons and optional Lucide icon names plus colors. All statuses require a name."
-				vertical
-			>
+			<SettingItem setting="customStatuses" vertical>
 				<div className="custom-status-list">
 					{(settings.customStatuses || []).length === 0 ? (
 						<div className="custom-status-list__empty">

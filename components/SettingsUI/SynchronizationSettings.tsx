@@ -4,6 +4,10 @@ import React from "react";
 import { SettingItem } from "./SettingItem";
 import settingsService from "@/core/settingsService";
 import statusStoreManager from "@/core/statusStoreManager";
+import {
+	SEARCHABLE_SETTINGS,
+	settingAnchorProps,
+} from "@/constants/settingsCatalog";
 
 export type Props = {
 	settings: PluginSettings;
@@ -125,10 +129,7 @@ export const SynchronizationSettings: React.FC<Props> = ({
 					Save plugin configuration to a JSON file.
 				</p>
 
-				<SettingItem
-					name="Enable settings synchronization"
-					description="Automatically save and load selected plugin settings from a file in your vault."
-				>
+				<SettingItem setting="enableExternalStatusSync">
 					<input
 						type="checkbox"
 						checked={settings.enableExternalStatusSync || false}
@@ -141,10 +142,7 @@ export const SynchronizationSettings: React.FC<Props> = ({
 					/>
 				</SettingItem>
 
-				<SettingItem
-					name="Settings sync file path"
-					description="Path to the JSON file where settings will be stored (relative to vault root)."
-				>
+				<SettingItem setting="externalStatusSyncPath">
 					<input
 						type="text"
 						value={
@@ -162,7 +160,9 @@ export const SynchronizationSettings: React.FC<Props> = ({
 					className="sync-groups-container"
 					style={{ margin: "20px 0" }}
 				>
-					<h5>Selective Synchronization</h5>
+					<h5 {...settingAnchorProps("syncGroups")}>
+						{SEARCHABLE_SETTINGS.syncGroups.name}
+					</h5>
 					<p className="setting-item-description">
 						Choose which groups of settings should be included in
 						the synchronization.
@@ -244,10 +244,7 @@ export const SynchronizationSettings: React.FC<Props> = ({
 					sync across devices.
 				</p>
 
-				<SettingItem
-					name="Sync non-Markdown statuses"
-					description="Store non-Markdown status data in a vault file instead of the internal plugin folder."
-				>
+				<SettingItem setting="enableNonMarkdownSync">
 					<input
 						type="checkbox"
 						checked={settings.enableNonMarkdownSync || false}
@@ -257,10 +254,7 @@ export const SynchronizationSettings: React.FC<Props> = ({
 					/>
 				</SettingItem>
 
-				<SettingItem
-					name="Data sync file path"
-					description="Path to the JSON file where non-Markdown statuses will be stored."
-				>
+				<SettingItem setting="nonMarkdownSyncPath">
 					<input
 						type="text"
 						value={
