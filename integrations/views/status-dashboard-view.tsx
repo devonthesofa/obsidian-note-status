@@ -11,6 +11,7 @@ import eventBus from "@/core/eventBus";
 import { VaultStats } from "@/components/StatusDashboard/useVaultStats";
 import { NoteStatus } from "@/types/noteStatus";
 import { getAllFrontmatterKeys } from "@/core/statusKeyHelpers";
+import { openGlobalSearch } from "@/utils/globalSearch";
 
 interface AppWithCommands extends App {
 	commands: {
@@ -248,7 +249,7 @@ export class StatusDashboardView extends ItemView {
 			if (!frontmatter) return true;
 
 			return !statusKeys.some((key) => {
-				const value = frontmatter[key];
+				const value: unknown = frontmatter[key];
 				if (Array.isArray(value)) {
 					return value.length > 0;
 				}
@@ -268,10 +269,11 @@ export class StatusDashboardView extends ItemView {
 		// Create a search query to find files without the status tag
 		const query = statusKeys.map((key) => `-[${key}:]`).join(" ");
 
-		// @ts-ignore
-		this.app.internalPlugins.plugins[
-			"global-search"
-		].instance.openGlobalSearch(query);
+		if (!openGlobalSearch(this.app, query)) {
+			new Notice(
+				"Enable the core Search plugin to search notes by status.",
+			);
+		}
 	}
 
 	private searchBySpecificStatus(statusName: string) {
@@ -280,10 +282,11 @@ export class StatusDashboardView extends ItemView {
 			.map((key) => `[${key}:"${statusName}"]`)
 			.join(" OR ");
 
-		// @ts-ignore
-		this.app.internalPlugins.plugins[
-			"global-search"
-		].instance.openGlobalSearch(query);
+		if (!openGlobalSearch(this.app, query)) {
+			new Notice(
+				"Enable the core Search plugin to search notes by status.",
+			);
+		}
 	}
 
 	private renderDashboard() {

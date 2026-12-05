@@ -6,6 +6,7 @@ import { VIEW_TYPE_EXAMPLE } from "../integrations/views/grouped-status-view";
 import { isExperimentalFeatureEnabled } from "@/utils/experimentalFeatures";
 import { GroupedStatuses, NoteStatus } from "@/types/noteStatus";
 import { getAllFrontmatterKeys } from "./statusKeyHelpers";
+import { openGlobalSearch } from "@/utils/globalSearch";
 
 export class CommandsService {
 	private plugin: Plugin;
@@ -236,10 +237,11 @@ export class CommandsService {
 					if (!queries.length) return false;
 					const query = queries.join(" OR ");
 
-					// @ts-ignore
-					this.app.internalPlugins.plugins[
-						"global-search"
-					].instance.openGlobalSearch(query);
+					if (!openGlobalSearch(this.app, query)) {
+						new Notice(
+							"Enable the core Search plugin to search notes by status.",
+						);
+					}
 				}
 				return true;
 			},
@@ -399,8 +401,7 @@ export class CommandsService {
 	 */
 	private removeRegisteredCommands(): void {
 		this.registeredCommands.forEach((commandId) => {
-			// @ts-ignore
-			this.app.commands.removeCommand(`note-status:${commandId}`);
+			this.plugin.removeCommand(commandId);
 		});
 		this.registeredCommands.clear();
 	}

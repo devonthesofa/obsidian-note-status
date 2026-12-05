@@ -23,37 +23,46 @@ export class FrontmatterStatusStore implements StatusStore {
 		options: { storeAsArray: boolean },
 	): Promise<boolean> {
 		let changed = false;
-		await this.app.fileManager.processFrontMatter(file, (frontmatter) => {
-			const currentStatuses = this.normalizeValue(
-				frontmatter?.[frontmatterTagName],
-			);
-			const mutation = mutator([...currentStatuses]);
+		await this.app.fileManager.processFrontMatter(
+			file,
+			(frontmatter: Record<string, unknown>) => {
+				const currentStatuses = this.normalizeValue(
+					frontmatter?.[frontmatterTagName],
+				);
+				const mutation = mutator([...currentStatuses]);
 
-			if (!mutation.hasChanged) return;
+				if (!mutation.hasChanged) return;
 
-			this.writeStatuses(
-				frontmatter,
-				frontmatterTagName,
-				mutation.nextStatuses,
-				options.storeAsArray,
-			);
-			changed = true;
-		});
+				this.writeStatuses(
+					frontmatter,
+					frontmatterTagName,
+					mutation.nextStatuses,
+					options.storeAsArray,
+				);
+				changed = true;
+			},
+		);
 		return changed;
 	}
 
 	private normalizeValue(value: unknown): string[] {
 		if (!value) return [];
-		if (Array.isArray(value)) {
-			return value
-				.map((status) =>
-					status === undefined || status === null
-						? undefined
-						: String(status),
-				)
-				.filter((status): status is string => Boolean(status));
+		const values: unknown[] = Array.isArray(value) ? value : [value];
+		return values
+			.map((status) => this.toStatusName(status))
+			.filter((status): status is string => Boolean(status));
+	}
+
+	/**
+	 * Frontmatter statuses are scalars. Nested objects and lists are ignored
+	 * instead of being stored as "[object Object]".
+	 */
+	private toStatusName(value: unknown): string | undefined {
+		if (typeof value === "string") return value;
+		if (typeof value === "number" || typeof value === "boolean") {
+			return String(value);
 		}
-		return [String(value)];
+		return undefined;
 	}
 
 	private writeStatuses(
