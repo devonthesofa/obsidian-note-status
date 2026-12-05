@@ -96,6 +96,11 @@ export class LazyElementObserver {
 			this.mutationObserver?.observe(container, {
 				childList: true,
 				subtree: true,
+				// Obsidian renders the items of a folder lazily the first time it
+				// is expanded: the elements are inserted first and receive their
+				// data-path afterwards, so the insertion alone is not enough.
+				attributes: true,
+				attributeFilter: ["data-path"],
 			});
 		});
 	}
@@ -105,6 +110,15 @@ export class LazyElementObserver {
 	 */
 	private handleMutations(mutations: MutationRecord[]): void {
 		mutations.forEach((mutation) => {
+			if (mutation.type === "attributes") {
+				const element = mutation.target as HTMLElement;
+				// The element now points to a different file: render it again.
+				this.markElementForReprocessing(element);
+				this.intersectionObserver?.unobserve(element);
+				this.observeElement(element);
+				return;
+			}
+
 			mutation.addedNodes.forEach((node) => {
 				if (node.nodeType === Node.ELEMENT_NODE) {
 					this.handleAddedElement(node as HTMLElement);
