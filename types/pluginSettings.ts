@@ -58,7 +58,8 @@ export type PluginSettings = {
 	fileExplorerLeftBorder: boolean; // Whether to display a colored border on the explorer item
 	fileExplorerStatusDot: boolean; // Whether to append a small colored dot next to the filename
 	fileExplorerUnderlineFileName: boolean; // Whether to underline the filename using the status color
-	showStatusPillsInBases: boolean; // Whether to style status property values in Bases views
+	showStatusPillsInBasesCards: boolean; // Whether to style status property values on Bases cards
+	showStatusPillsInBasesTable: boolean; // Whether to style status property values in Bases tables
 	basesCardStatusOverflow: "group" | "scroll" | "wrap"; // How Bases cards show status values that do not fit in one line
 	basesStatusPropertyLabels: Record<string, string>; // Label shown on Bases cards for each status frontmatter key (missing or empty keeps the key)
 	enableExperimentalFeatures: boolean; // Gate for experimental features

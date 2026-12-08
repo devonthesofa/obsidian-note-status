@@ -317,12 +317,22 @@ export const BasesSettings: React.FC<Props> = ({ settings, onChange }) => (
 	<div className="ui-settings__group">
 		<h3>Bases</h3>
 
-		<SettingItem setting="showStatusPillsInBases">
+		<SettingItem setting="showStatusPillsInBasesCards">
 			<input
 				type="checkbox"
-				checked={settings.showStatusPillsInBases}
+				checked={settings.showStatusPillsInBasesCards}
 				onChange={(e) =>
-					onChange("showStatusPillsInBases", e.target.checked)
+					onChange("showStatusPillsInBasesCards", e.target.checked)
+				}
+			/>
+		</SettingItem>
+
+		<SettingItem setting="showStatusPillsInBasesTable">
+			<input
+				type="checkbox"
+				checked={settings.showStatusPillsInBasesTable}
+				onChange={(e) =>
+					onChange("showStatusPillsInBasesTable", e.target.checked)
 				}
 			/>
 		</SettingItem>

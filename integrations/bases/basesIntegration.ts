@@ -13,7 +13,8 @@ const BASES_VIEW_TYPE = "bases";
 
 /** Settings that change which values are styled or how they look. */
 const RELEVANT_SETTINGS: ReadonlySet<keyof PluginSettings> = new Set([
-	"showStatusPillsInBases",
+	"showStatusPillsInBasesCards",
+	"showStatusPillsInBasesTable",
 	"basesStatusPropertyLabels",
 	"basesCardStatusOverflow",
 	"tagPrefix",
@@ -55,6 +56,8 @@ const ORIGINAL_LABEL_ATTR = "noteStatusOriginalLabel";
  * do not fit are grouped or made scrollable, as configured.
  */
 const CARD_PROPERTY_CLASS = "bases-cards-property";
+/** A table cell. Its pills are Obsidian's editable pills. */
+const TABLE_CELL_CLASS = "bases-td";
 const VALUE_LIST_SELECTOR = ".value-list-container";
 const OVERFLOW_CLASS_PREFIX = "note-status-bases-overflow--";
 const MORE_CLASS = "note-status-bases-more";
@@ -145,8 +148,11 @@ export class BasesIntegration {
 	 * observed for as long as it is open.
 	 */
 	private observeBasesViews(): void {
+		const { showStatusPillsInBasesCards, showStatusPillsInBasesTable } =
+			settingsService.settings;
 		if (
-			!settingsService.settings.showStatusPillsInBases &&
+			!showStatusPillsInBasesCards &&
+			!showStatusPillsInBasesTable &&
 			!this.hasPropertyLabels()
 		) {
 			return;
@@ -201,42 +207,58 @@ export class BasesIntegration {
 			return;
 		}
 
-		const showPills = settingsService.settings.showStatusPillsInBases;
+		const { showStatusPillsInBasesCards, showStatusPillsInBasesTable } =
+			settingsService.settings;
 
 		container
 			.querySelectorAll<HTMLElement>(propertySelector)
 			.forEach((property) => {
 				this.relabelProperty(property);
-				if (!showPills) {
-					return;
-				}
-				this.applyCardOverflow(property);
-				property
-					.querySelectorAll<HTMLElement>(LIST_VALUE_SELECTOR)
-					.forEach((element) =>
-						this.styleValue(
-							element,
-							element.querySelector<HTMLElement>(
-								LIST_VALUE_LINK_SELECTOR,
-							) ?? element,
-						),
-					);
-				property
-					.querySelectorAll<HTMLElement>(PILL_VALUE_SELECTOR)
-					.forEach((pill) => {
-						const text =
-							pill.querySelector<HTMLElement>(PILL_TEXT_SELECTOR);
-						if (text) {
-							this.styleValue(pill, text);
-						}
-					});
-				const textValue = property.matches(TEXT_VALUE_SELECTOR)
-					? property
-					: property.querySelector<HTMLElement>(TEXT_VALUE_SELECTOR);
-				if (textValue) {
-					this.styleTextValue(textValue);
+				if (
+					property.hasClass(TABLE_CELL_CLASS) &&
+					showStatusPillsInBasesTable
+				) {
+					this.styleTablePills(property);
+				} else if (
+					property.hasClass(CARD_PROPERTY_CLASS) &&
+					showStatusPillsInBasesCards
+				) {
+					this.styleCardValues(property);
 				}
 			});
+	}
+
+	/** Table cells: Obsidian's editable pills. */
+	private styleTablePills(cell: HTMLElement): void {
+		cell.querySelectorAll<HTMLElement>(PILL_VALUE_SELECTOR).forEach(
+			(pill) => {
+				const text =
+					pill.querySelector<HTMLElement>(PILL_TEXT_SELECTOR);
+				if (text) {
+					this.styleValue(pill, text);
+				}
+			},
+		);
+	}
+
+	/** Card properties: read-only list or text values on one line. */
+	private styleCardValues(property: HTMLElement): void {
+		this.applyCardOverflow(property);
+		property
+			.querySelectorAll<HTMLElement>(LIST_VALUE_SELECTOR)
+			.forEach((element) =>
+				this.styleValue(
+					element,
+					element.querySelector<HTMLElement>(
+						LIST_VALUE_LINK_SELECTOR,
+					) ?? element,
+				),
+			);
+		const textValue =
+			property.querySelector<HTMLElement>(TEXT_VALUE_SELECTOR);
+		if (textValue) {
+			this.styleTextValue(textValue);
+		}
 	}
 
 	private getPropertyLabel(key: string): string {

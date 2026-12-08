@@ -46,7 +46,7 @@ export const SETTINGS_SECTIONS = [
 		id: "bases",
 		label: "Bases",
 		description:
-			"Status pills and property label for the status property in Bases views.",
+			"Status pills, overflow and property labels for the status property in Bases views.",
 	},
 	{
 		id: "unknown-appearance",
@@ -257,12 +257,19 @@ export const SEARCHABLE_SETTINGS = {
 	},
 
 	// Bases
-	showStatusPillsInBases: {
+	showStatusPillsInBasesCards: {
 		section: "bases",
-		name: "Style statuses in Bases views",
+		name: "Status pills on cards",
 		description:
-			"Show the status property values in Bases card and table views as pills with the status color and icon. Add the status property to a view to see them.",
-		aliases: ["cards", "table", "pill", "base"],
+			"Show the status property values in Bases card views as pills with the status color and icon. Add the status property to a view to see them.",
+		aliases: ["cards", "pill", "base"],
+	},
+	showStatusPillsInBasesTable: {
+		section: "bases",
+		name: "Status pills in tables",
+		description:
+			"Show the status property values in Bases table views as pills with the status color and icon. They stay editable. The list view cannot be styled: it does not mark which property each value belongs to.",
+		aliases: ["table", "pill", "base", "list"],
 	},
 	basesCardStatusOverflow: {
 		section: "bases",
