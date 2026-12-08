@@ -43,6 +43,12 @@ export const SETTINGS_SECTIONS = [
 			"Icon placement, hiding unknown, and visual styling options.",
 	},
 	{
+		id: "bases",
+		label: "Bases",
+		description:
+			"Status pills, overflow and property labels for the status property in Bases views.",
+	},
+	{
 		id: "unknown-appearance",
 		label: "Unknown / No-Status Appearance",
 		description: "Fallback icon and color when a note lacks status.",
@@ -248,6 +254,36 @@ export const SEARCHABLE_SETTINGS = {
 		name: "Status icon color",
 		description:
 			"Decide whether icons use their configured status colors or inherit the theme default.",
+	},
+
+	// Bases
+	showStatusPillsInBasesCards: {
+		section: "bases",
+		name: "Status pills on cards",
+		description:
+			"Show the status property values in Bases card views as pills with the status color and icon. Add the status property to a view to see them.",
+		aliases: ["cards", "pill", "base"],
+	},
+	showStatusPillsInBasesTable: {
+		section: "bases",
+		name: "Status pills in tables",
+		description:
+			"Show the status property values in Bases table views as pills with the status color and icon. They stay editable. The list view cannot be styled: it does not mark which property each value belongs to.",
+		aliases: ["table", "pill", "base", "list"],
+	},
+	basesCardStatusOverflow: {
+		section: "bases",
+		name: "Statuses that do not fit on a card",
+		description:
+			"A card shows each property on one line. Group the extra statuses in a counter that lists them on hover, scroll them horizontally, or wrap them and scroll vertically.",
+		aliases: ["overflow", "scroll", "wrap", "group", "counter"],
+	},
+	basesStatusPropertyLabels: {
+		section: "bases",
+		name: "Status property labels on cards",
+		description:
+			"Label shown on Bases cards for each status frontmatter key: the default key and the keys of your frontmatter mappings. Leave a label empty to show the key. A name set in the base itself is kept.",
+		aliases: ["display name", "rename", "property name"],
 	},
 
 	// Unknown / No-Status Appearance

@@ -10,6 +10,7 @@ import {
 import { StatusModalIntegration } from "./integrations/modals/statusModalIntegration";
 import ContextMenuIntegration from "./integrations/context-menu/contextMenuIntegration";
 import { FileExplorerIntegration } from "./integrations/file-explorer/file-explorer-integration";
+import { BasesIntegration } from "./integrations/bases/basesIntegration";
 import { CommandsIntegration } from "./integrations/commands/commandsIntegration";
 import EditorToolbarIntegration from "./integrations/toolbar/editorToolbarIntegration";
 import {
@@ -29,6 +30,7 @@ export default class NoteStatusPlugin extends Plugin {
 	private pluginSettingsIntegration: PluginSettingIntegration;
 	private contextMenuIntegration: ContextMenuIntegration;
 	private fileExplorerIntegration: FileExplorerIntegration;
+	private basesIntegration: BasesIntegration;
 	private commandsIntegration: CommandsIntegration;
 	private editorToolbarIntegration: EditorToolbarIntegration;
 	private experimentalRibbonShortcuts: Map<string, HTMLElement> = new Map();
@@ -44,6 +46,7 @@ export default class NoteStatusPlugin extends Plugin {
 			this.loadContextMenu(),
 			this.loadStatusBar(),
 			this.loadFileExplorer(),
+			this.loadBases(),
 			this.loadCommands(),
 			this.loadEditorToolbar(),
 			this.loadEventBus(),
@@ -72,6 +75,7 @@ export default class NoteStatusPlugin extends Plugin {
 		this.statusBarIntegration?.destroy();
 		this.contextMenuIntegration?.destroy();
 		this.fileExplorerIntegration?.destroy();
+		this.basesIntegration?.destroy();
 		this.commandsIntegration?.destroy();
 		this.editorToolbarIntegration?.destroy();
 		this.pluginSettingsIntegration?.destroy();
@@ -328,6 +332,11 @@ export default class NoteStatusPlugin extends Plugin {
 	private async loadFileExplorer() {
 		this.fileExplorerIntegration = new FileExplorerIntegration(this);
 		await this.fileExplorerIntegration.integrate();
+	}
+
+	private async loadBases() {
+		this.basesIntegration = new BasesIntegration(this);
+		await this.basesIntegration.integrate();
 	}
 
 	private async loadCommands() {

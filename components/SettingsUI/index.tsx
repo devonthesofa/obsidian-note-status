@@ -14,6 +14,7 @@ import {
 	EditorToolbarSettings,
 	ExperimentalSettings,
 	FileExplorerSettings,
+	BasesSettings,
 	StatusBarSettings,
 	UnknownStatusAppearanceSettings,
 } from "./UISettings";
@@ -102,6 +103,9 @@ const SettingsUI: React.FC<Props> = ({ settings, onChange, reveal }) => {
 				settings={localSettings}
 				onChange={handleChange}
 			/>
+		),
+		bases: (
+			<BasesSettings settings={localSettings} onChange={handleChange} />
 		),
 		"unknown-appearance": (
 			<UnknownStatusAppearanceSettings

@@ -1,0 +1,175 @@
+/* Status values in Bases views (cards, table, list) */
+.note-status-bases-pill {
+	--note-status-pill-color: var(--text-accent);
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-1);
+	padding: 0 var(--size-4-1);
+	border-radius: var(--radius-s);
+	border: 1px solid
+		color-mix(in srgb, var(--note-status-pill-color) 45%, transparent);
+	background-color: color-mix(
+		in srgb,
+		var(--note-status-pill-color) 15%,
+		transparent
+	);
+	color: var(--text-normal);
+	line-height: var(--line-height-tight);
+}
+
+/* Table pills are Obsidian's editable pills: its hover and table rules are
+   more specific than a single class and would drop the status colors. */
+.note-status-bases-pill.multi-select-pill {
+	border-width: 1px;
+}
+
+.note-status-bases-pill.multi-select-pill:hover {
+	border-color: color-mix(
+		in srgb,
+		var(--note-status-pill-color) 70%,
+		transparent
+	);
+	background-color: color-mix(
+		in srgb,
+		var(--note-status-pill-color) 25%,
+		transparent
+	);
+}
+
+.note-status-bases-pill__icon {
+	display: inline-flex;
+	align-items: center;
+	color: var(--note-status-pill-color);
+}
+
+.note-status-bases-pill__icon svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
+/* Settings: status property labels on cards */
+.note-status-bases-labels {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	width: 100%;
+}
+
+.note-status-bases-labels__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-2-2) var(--size-4-2);
+}
+
+.note-status-bases-labels__key {
+	flex: 1 1 140px;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.note-status-bases-labels__key code {
+	font-size: var(--font-ui-small);
+}
+
+.note-status-bases-labels__hint {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.note-status-bases-labels__row input {
+	flex: 1 1 180px;
+	min-width: 0;
+}
+
+/* Card status values that do not fit in the one-line property */
+/* Two classes: it must win over the display of the counter and the pills. */
+.note-status-bases-overflow--group .value-list-gap,
+.note-status-bases-overflow--group .note-status-bases-grouped {
+	display: none;
+}
+
+.note-status-bases-overflow--group .value-list-element ~ .value-list-element {
+	margin-inline-start: var(--size-2-2);
+}
+
+.note-status-bases-more {
+	display: inline-flex;
+	align-items: center;
+	margin-inline-start: var(--size-2-2);
+	padding: 0 var(--size-4-1);
+	border-radius: var(--radius-s);
+	border: 1px solid var(--background-modifier-border);
+	background-color: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: var(--line-height-tight);
+	cursor: default;
+}
+
+/* The one-line property is too short for a scrollbar: hide it and fade the
+   edge where more values are. */
+.note-status-bases-overflow--scroll .bases-cards-line,
+.note-status-bases-overflow--wrap .bases-cards-line {
+	text-overflow: clip;
+	scrollbar-width: none;
+}
+
+.note-status-bases-overflow--scroll .bases-cards-line::-webkit-scrollbar,
+.note-status-bases-overflow--wrap .bases-cards-line::-webkit-scrollbar {
+	display: none;
+}
+
+.note-status-bases-overflow--scroll .bases-cards-line {
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+
+.note-status-bases-overflow--scroll .note-status-bases-has-more {
+	mask-image: linear-gradient(
+		to right,
+		black calc(100% - var(--size-4-6)),
+		transparent
+	);
+}
+
+/* No vertical padding: it would offset every row from the scroll steps. */
+.note-status-bases-overflow--wrap .bases-cards-line {
+	overflow-y: auto;
+	white-space: normal;
+	padding-block: 0;
+	scroll-snap-type: y mandatory;
+}
+
+.note-status-bases-overflow--wrap .note-status-bases-has-more {
+	mask-image: linear-gradient(
+		to bottom,
+		black calc(100% - var(--size-4-3)),
+		transparent
+	);
+}
+
+/* Each value takes exactly one line height (Bases' own variable), margins
+   included, so a row never shows part of the next one and each wheel step
+   shows the next row. */
+.note-status-bases-overflow--wrap .value-list-container {
+	display: flex;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	column-gap: var(--size-2-2);
+}
+
+.note-status-bases-overflow--wrap .value-list-element {
+	display: inline-flex;
+	align-items: center;
+	height: calc(var(--bases-cards-line-height) - 2 * var(--size-2-1));
+	margin-block: var(--size-2-1);
+	scroll-snap-align: start;
+	scroll-margin-block: var(--size-2-1);
+}
+
+.note-status-bases-overflow--wrap .value-list-gap {
+	display: none;
+}

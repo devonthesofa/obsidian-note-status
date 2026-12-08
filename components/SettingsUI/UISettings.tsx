@@ -4,6 +4,7 @@ import { Input } from "../atoms/Input";
 import { Select } from "../atoms/Select";
 import { SettingItem } from "./SettingItem";
 import { IconSelectionField } from "./IconSelectionField";
+import { BasesPropertyLabelsSettings } from "./BasesPropertyLabelsSettings";
 
 export type Props = {
 	settings: PluginSettings;
@@ -311,6 +312,51 @@ export const FileExplorerSettings: React.FC<Props> = ({
 		</div>
 	);
 };
+
+export const BasesSettings: React.FC<Props> = ({ settings, onChange }) => (
+	<div className="ui-settings__group">
+		<h3>Bases</h3>
+
+		<SettingItem setting="showStatusPillsInBasesCards">
+			<input
+				type="checkbox"
+				checked={settings.showStatusPillsInBasesCards}
+				onChange={(e) =>
+					onChange("showStatusPillsInBasesCards", e.target.checked)
+				}
+			/>
+		</SettingItem>
+
+		<SettingItem setting="showStatusPillsInBasesTable">
+			<input
+				type="checkbox"
+				checked={settings.showStatusPillsInBasesTable}
+				onChange={(e) =>
+					onChange("showStatusPillsInBasesTable", e.target.checked)
+				}
+			/>
+		</SettingItem>
+
+		<SettingItem setting="basesCardStatusOverflow">
+			<Select
+				options={[
+					{ value: "group", display: "Group in a counter" },
+					{ value: "scroll", display: "Scroll horizontally" },
+					{ value: "wrap", display: "Wrap and scroll vertically" },
+				]}
+				defaultValue={settings.basesCardStatusOverflow}
+				onChange={(value) => onChange("basesCardStatusOverflow", value)}
+			/>
+		</SettingItem>
+
+		<SettingItem setting="basesStatusPropertyLabels" vertical>
+			<BasesPropertyLabelsSettings
+				settings={settings}
+				onChange={onChange}
+			/>
+		</SettingItem>
+	</div>
+);
 
 export const UnknownStatusAppearanceSettings: React.FC<Props> = ({
 	settings,
