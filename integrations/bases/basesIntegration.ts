@@ -13,7 +13,7 @@ const BASES_VIEW_TYPE = "bases";
 /** Settings that change which values are styled or how they look. */
 const RELEVANT_SETTINGS: ReadonlySet<keyof PluginSettings> = new Set([
 	"showStatusPillsInBases",
-	"basesStatusPropertyLabel",
+	"basesStatusPropertyLabels",
 	"tagPrefix",
 	"statusFrontmatterMappings",
 	"templates",
@@ -50,8 +50,8 @@ const ORIGINAL_LABEL_ATTR = "noteStatusOriginalLabel";
 
 /**
  * Styles the status property values shown in Bases views (Obsidian 1.9+) with
- * the color and icon of each status, and shows a configurable label instead of
- * the frontmatter key on cards.
+ * the color and icon of each status, and shows the label configured for each
+ * status frontmatter key instead of the key on cards.
  *
  * Bases has no API to decorate its built-in views, so this works on the values
  * it already renders: the user decides with Bases' own property picker whether
@@ -122,7 +122,7 @@ export class BasesIntegration {
 	private observeBasesViews(): void {
 		if (
 			!settingsService.settings.showStatusPillsInBases &&
-			!this.getPropertyLabel()
+			!this.hasPropertyLabels()
 		) {
 			return;
 		}
@@ -173,14 +173,11 @@ export class BasesIntegration {
 		}
 
 		const showPills = settingsService.settings.showStatusPillsInBases;
-		const label = this.getPropertyLabel();
 
 		container
 			.querySelectorAll<HTMLElement>(propertySelector)
 			.forEach((property) => {
-				if (label) {
-					this.relabelProperty(property, label);
-				}
+				this.relabelProperty(property);
 				if (!showPills) {
 					return;
 				}
@@ -212,22 +209,35 @@ export class BasesIntegration {
 			});
 	}
 
-	private getPropertyLabel(): string {
-		return settingsService.settings.basesStatusPropertyLabel?.trim() ?? "";
+	private getPropertyLabel(key: string): string {
+		return (
+			settingsService.settings.basesStatusPropertyLabels?.[key]?.trim() ??
+			""
+		);
+	}
+
+	private hasPropertyLabels(): boolean {
+		return getAllFrontmatterKeys().some((key) =>
+			Boolean(this.getPropertyLabel(key)),
+		);
 	}
 
 	/**
-	 * Shows `label` instead of the frontmatter key on a card property. A label
-	 * the user set in the base (a display name) differs from the key and is
-	 * kept as it is.
+	 * Shows the label configured for the property's frontmatter key instead of
+	 * the key on a card. A label the user set in the base (a display name)
+	 * differs from the key and is kept as it is.
 	 */
-	private relabelProperty(property: HTMLElement, label: string): void {
+	private relabelProperty(property: HTMLElement): void {
 		const labelEl =
 			property.querySelector<HTMLElement>(CARD_LABEL_SELECTOR);
 		const key = property
 			.getAttribute(PROPERTY_ATTR)
 			?.slice(NOTE_PROPERTY_PREFIX.length);
 		if (!labelEl || !key || labelEl.textContent !== key) {
+			return;
+		}
+		const label = this.getPropertyLabel(key);
+		if (!label) {
 			return;
 		}
 		labelEl.dataset[ORIGINAL_LABEL_ATTR] = key;

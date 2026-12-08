@@ -27,3 +27,40 @@
 	width: var(--icon-xs);
 	height: var(--icon-xs);
 }
+
+/* Settings: status property labels on cards */
+.note-status-bases-labels {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	width: 100%;
+}
+
+.note-status-bases-labels__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-2-2) var(--size-4-2);
+}
+
+.note-status-bases-labels__key {
+	flex: 1 1 140px;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.note-status-bases-labels__key code {
+	font-size: var(--font-ui-small);
+}
+
+.note-status-bases-labels__hint {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.note-status-bases-labels__row input {
+	flex: 1 1 180px;
+	min-width: 0;
+}

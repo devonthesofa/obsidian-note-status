@@ -4,6 +4,7 @@ import { Input } from "../atoms/Input";
 import { Select } from "../atoms/Select";
 import { SettingItem } from "./SettingItem";
 import { IconSelectionField } from "./IconSelectionField";
+import { BasesPropertyLabelsSettings } from "./BasesPropertyLabelsSettings";
 
 export type Props = {
 	settings: PluginSettings;
@@ -326,14 +327,10 @@ export const BasesSettings: React.FC<Props> = ({ settings, onChange }) => (
 			/>
 		</SettingItem>
 
-		<SettingItem setting="basesStatusPropertyLabel">
-			<Input
-				variant="text"
-				value={settings.basesStatusPropertyLabel ?? ""}
-				onChange={(value) =>
-					onChange("basesStatusPropertyLabel", value)
-				}
-				placeholder={settings.tagPrefix}
+		<SettingItem setting="basesStatusPropertyLabels" vertical>
+			<BasesPropertyLabelsSettings
+				settings={settings}
+				onChange={onChange}
 			/>
 		</SettingItem>
 	</div>

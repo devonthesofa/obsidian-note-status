@@ -264,11 +264,11 @@ export const SEARCHABLE_SETTINGS = {
 			"Show the status property values in Bases card and table views as pills with the status color and icon. Add the status property to a view to see them.",
 		aliases: ["cards", "table", "pill", "base"],
 	},
-	basesStatusPropertyLabel: {
+	basesStatusPropertyLabels: {
 		section: "bases",
-		name: "Status property label on cards",
+		name: "Status property labels on cards",
 		description:
-			"Label shown on Bases cards instead of the status frontmatter key (including mapped keys). Leave empty to show the key. A name set in the base itself is kept.",
+			"Label shown on Bases cards for each status frontmatter key: the default key and the keys of your frontmatter mappings. Leave a label empty to show the key. A name set in the base itself is kept.",
 		aliases: ["display name", "rename", "property name"],
 	},
 

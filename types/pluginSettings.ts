@@ -59,7 +59,7 @@ export type PluginSettings = {
 	fileExplorerStatusDot: boolean; // Whether to append a small colored dot next to the filename
 	fileExplorerUnderlineFileName: boolean; // Whether to underline the filename using the status color
 	showStatusPillsInBases: boolean; // Whether to style status property values in Bases views
-	basesStatusPropertyLabel: string; // Label shown instead of the status frontmatter key on Bases cards (empty keeps the key)
+	basesStatusPropertyLabels: Record<string, string>; // Label shown on Bases cards for each status frontmatter key (missing or empty keeps the key)
 	enableExperimentalFeatures: boolean; // Gate for experimental features
 	enableStatusDashboard: boolean; // Toggle for the status dashboard experiment
 	enableGroupedStatusView: boolean; // Toggle for the grouped status view experiment
