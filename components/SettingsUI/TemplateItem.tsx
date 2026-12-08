@@ -33,7 +33,6 @@ const TemplateAction: React.FC<TemplateActionProps> = ({
 			.filter(Boolean)
 			.join(" ")}
 		aria-label={label}
-		title={label}
 		onClick={onClick}
 	>
 		<ObsidianIcon name={icon} size={16} />
@@ -114,7 +113,6 @@ export const TemplateItem: React.FC<TemplateItemProps> = ({
 						role="switch"
 						aria-checked={isEnabled}
 						aria-label={`Use ${template.name}`}
-						title={isEnabled ? "Enabled" : "Disabled"}
 						tabIndex={0}
 						onClick={toggle}
 						onKeyDown={(e) => {

@@ -1,5 +1,8 @@
 import React, { useState, useMemo } from "react";
+import { App, Modal } from "obsidian";
+import { createRoot, Root } from "react-dom/client";
 import { StatusTemplate } from "@/types/pluginSettings";
+import settingsService from "@/core/settingsService";
 import {
 	PREDEFINED_TEMPLATES,
 	COMMUNITY_TEMPLATES,
@@ -8,17 +11,20 @@ import { StatusDisplay } from "../atoms/StatusDisplay";
 import { ObsidianIcon } from "../atoms/ObsidianIcon";
 import { SearchFilter } from "../atoms/SearchFilter";
 
-interface MarketplaceBrowseModalProps {
-	installedTemplates: StatusTemplate[];
-	onInstall: (template: StatusTemplate) => void;
-	onClose: () => void;
+interface MarketplaceBrowserProps {
+	/** Returns whether the template was installed. */
+	onInstall: (template: StatusTemplate) => boolean;
 }
 
-export const MarketplaceBrowseModal: React.FC<MarketplaceBrowseModalProps> = ({
-	installedTemplates,
+const getInstalledNames = () =>
+	new Set(
+		settingsService.settings.templates.map((t) => t.name.toLowerCase()),
+	);
+
+const MarketplaceBrowser: React.FC<MarketplaceBrowserProps> = ({
 	onInstall,
-	onClose,
 }) => {
+	const [installedNames, setInstalledNames] = useState(getInstalledNames);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [languageFilter, setLanguageFilter] = useState("");
 	const [typeFilter, setTypeFilter] = useState("");
@@ -57,58 +63,53 @@ export const MarketplaceBrowseModal: React.FC<MarketplaceBrowseModalProps> = ({
 		});
 	}, [allTemplates, searchQuery, languageFilter, typeFilter]);
 
+	const handleInstall = (template: StatusTemplate) => {
+		if (onInstall(template)) setInstalledNames(getInstalledNames());
+	};
+
 	return (
-		<div className="template-editor-modal marketplace-browse-modal">
-			<div className="template-editor-modal__header">
-				<div className="marketplace-header-content">
-					<h2>Template Marketplace</h2>
-					<div className="marketplace-filters">
-						<SearchFilter
-							value={searchQuery}
-							onFilterChange={setSearchQuery}
-							placeholder="Search templates..."
-						/>
-						{availableLanguages.length > 0 && (
-							<select
-								value={languageFilter}
-								onChange={(e) =>
-									setLanguageFilter(e.target.value)
-								}
-								className="dropdown"
-							>
-								<option value="">All Languages</option>
-								{availableLanguages.map((lang) => (
-									<option key={lang} value={lang}>
-										{lang}
-									</option>
-								))}
-							</select>
-						)}
-						{availableTypes.length > 0 && (
-							<select
-								value={typeFilter}
-								onChange={(e) => setTypeFilter(e.target.value)}
-								className="dropdown"
-							>
-								<option value="">All Types</option>
-								{availableTypes.map((type) => (
-									<option key={type} value={type}>
-										{type}
-									</option>
-								))}
-							</select>
-						)}
-					</div>
-				</div>
+		<div className="marketplace-browser">
+			<div className="marketplace-filters">
+				<SearchFilter
+					value={searchQuery}
+					onFilterChange={setSearchQuery}
+					placeholder="Search templates..."
+				/>
+				{availableLanguages.length > 0 && (
+					<select
+						value={languageFilter}
+						onChange={(e) => setLanguageFilter(e.target.value)}
+						className="dropdown"
+					>
+						<option value="">All languages</option>
+						{availableLanguages.map((lang) => (
+							<option key={lang} value={lang}>
+								{lang}
+							</option>
+						))}
+					</select>
+				)}
+				{availableTypes.length > 0 && (
+					<select
+						value={typeFilter}
+						onChange={(e) => setTypeFilter(e.target.value)}
+						className="dropdown"
+					>
+						<option value="">All types</option>
+						{availableTypes.map((type) => (
+							<option key={type} value={type}>
+								{type}
+							</option>
+						))}
+					</select>
+				)}
 			</div>
 
-			<div className="template-editor-modal__content">
+			<div className="marketplace-browser__results">
 				<div className="marketplace-grid">
 					{filteredTemplates.map((template) => {
-						const isInstalled = installedTemplates.some(
-							(t) =>
-								t.name.toLowerCase() ===
-								template.name.toLowerCase(),
+						const isInstalled = installedNames.has(
+							template.name.toLowerCase(),
 						);
 						return (
 							<div key={template.id} className="marketplace-card">
@@ -141,9 +142,6 @@ export const MarketplaceBrowseModal: React.FC<MarketplaceBrowseModalProps> = ({
 													href={`https://github.com/${template.authorGithub}`}
 													target="_blank"
 													rel="noopener noreferrer"
-													onClick={(e) =>
-														e.stopPropagation()
-													}
 												>
 													@{template.authorGithub}
 												</a>
@@ -171,7 +169,8 @@ export const MarketplaceBrowseModal: React.FC<MarketplaceBrowseModalProps> = ({
 												: "mod-cta"
 										}`}
 										onClick={() =>
-											!isInstalled && onInstall(template)
+											!isInstalled &&
+											handleInstall(template)
 										}
 										disabled={isInstalled}
 									>
@@ -183,9 +182,7 @@ export const MarketplaceBrowseModal: React.FC<MarketplaceBrowseModalProps> = ({
 											}
 											size={16}
 										/>
-										{isInstalled
-											? "Installed"
-											: "Install Template"}
+										{isInstalled ? "Installed" : "Install"}
 									</button>
 								</div>
 							</div>
@@ -194,15 +191,35 @@ export const MarketplaceBrowseModal: React.FC<MarketplaceBrowseModalProps> = ({
 				</div>
 				{filteredTemplates.length === 0 && (
 					<div className="marketplace-empty">
-						<ObsidianIcon name="search-slash" size={48} />
-						<p>No templates found matching your search.</p>
+						<ObsidianIcon name="search-x" size={48} />
+						<p>No templates match your search.</p>
 					</div>
 				)}
-			</div>
-
-			<div className="template-editor-modal__actions">
-				<button onClick={onClose}>Close</button>
 			</div>
 		</div>
 	);
 };
+
+export class MarketplaceBrowseModal extends Modal {
+	private root: Root | null = null;
+
+	constructor(
+		app: App,
+		private readonly onInstall: (template: StatusTemplate) => boolean,
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		this.titleEl.setText("Template marketplace");
+		this.modalEl.addClass("note-status-marketplace-modal");
+		this.root = createRoot(this.contentEl);
+		this.root.render(<MarketplaceBrowser onInstall={this.onInstall} />);
+	}
+
+	onClose(): void {
+		this.root?.unmount();
+		this.root = null;
+		this.contentEl.empty();
+	}
+}

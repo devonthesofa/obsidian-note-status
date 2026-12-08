@@ -1,7 +1,7 @@
 import { normalizePath, Plugin, TAbstractFile, TFile } from "obsidian";
 import eventBus from "@/core/eventBus";
 import settingsService from "@/core/settingsService";
-import { StatusMutation, StatusStore } from "./types";
+import { StatusMutation, StatusStore, StatusStoreOptions } from "./types";
 
 type FileStatusMap = Record<string, Record<string, string[]>>;
 
@@ -126,7 +126,7 @@ export class NonMarkdownStatusStore implements StatusStore {
 		file: TFile,
 		frontmatterTagName: string,
 		mutator: (current: string[]) => StatusMutation,
-		_options: { storeAsArray: boolean },
+		_options: StatusStoreOptions,
 	): Promise<boolean> {
 		const fileStatuses = this.data[file.path] ?? {};
 		const current = fileStatuses[frontmatterTagName] ?? [];
