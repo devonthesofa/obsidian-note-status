@@ -1,134 +1,91 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { NoteStatus } from "@/types/noteStatus";
 
 interface UseKeyboardNavigationProps {
-	availableStatuses: NoteStatus[];
+	/** The statuses shown, in order. */
+	statuses: NoteStatus[];
 	/** The same action as clicking the status. */
 	onToggleStatus: (status: NoteStatus) => void;
+	searchFilter: string;
+	setSearchFilter: (value: string) => void;
 }
 
+/**
+ * Arrow keys move through the list and Enter toggles the focused status,
+ * while typing stays in the search field. Tab and Backspace keep their
+ * usual behavior.
+ */
 export const useKeyboardNavigation = ({
-	availableStatuses,
+	statuses,
 	onToggleStatus,
+	searchFilter,
+	setSearchFilter,
 }: UseKeyboardNavigationProps) => {
 	const [focusedIndex, setFocusedIndex] = useState(-1);
-	const [searchFilter, setSearchFilter] = useState("");
-	const containerRef = useRef<HTMLDivElement>(null);
 	const searchRef = useRef<HTMLInputElement>(null);
-
-	const filteredStatuses = useMemo(
-		() =>
-			searchFilter
-				? availableStatuses.filter((status) => {
-						const searchTerm = searchFilter.toLowerCase();
-						return (
-							status.name.toLowerCase().includes(searchTerm) ||
-							(status.templateId &&
-								status.templateId
-									.toLowerCase()
-									.includes(searchTerm))
-						);
-					})
-				: availableStatuses,
-		[searchFilter, availableStatuses],
-	);
 
 	const handleKeyDown = useCallback(
 		(e: React.KeyboardEvent) => {
+			const count = statuses.length;
 			switch (e.key) {
 				case "ArrowDown":
 					e.preventDefault();
-					if (filteredStatuses.length > 0) {
-						setFocusedIndex((prev) =>
-							prev < filteredStatuses.length - 1 ? prev + 1 : 0,
-						);
-					}
+					if (count) setFocusedIndex((prev) => (prev + 1) % count);
 					break;
 				case "ArrowUp":
 					e.preventDefault();
-					if (filteredStatuses.length > 0) {
-						setFocusedIndex((prev) =>
-							prev > 0 ? prev - 1 : filteredStatuses.length - 1,
+					if (count) {
+						setFocusedIndex(
+							(prev) => (prev <= 0 ? count : prev) - 1,
 						);
 					}
 					break;
-				case "Tab":
-					if (!e.shiftKey) {
-						e.preventDefault();
-						if (filteredStatuses.length > 0) {
-							setFocusedIndex((prev) =>
-								prev < filteredStatuses.length - 1
-									? prev + 1
-									: 0,
-							);
-						}
-					} else {
-						e.preventDefault();
-						if (filteredStatuses.length > 0) {
-							setFocusedIndex((prev) =>
-								prev > 0
-									? prev - 1
-									: filteredStatuses.length - 1,
-							);
-						}
-					}
-					break;
 				case "Enter":
-					if (
-						focusedIndex >= 0 &&
-						focusedIndex < filteredStatuses.length
-					) {
+					// A focused button (a template tab) handles Enter itself.
+					if ((e.target as Element).closest?.("button")) {
+						break;
+					}
+					if (focusedIndex >= 0 && focusedIndex < count) {
 						e.preventDefault();
-						onToggleStatus(filteredStatuses[focusedIndex]);
+						onToggleStatus(statuses[focusedIndex]);
 					}
-					break;
-				case "Backspace":
-					e.preventDefault();
-					setSearchFilter((prev) => prev.slice(0, -1));
-					if (searchRef.current) {
-						searchRef.current.focus();
-					}
-					break;
-				case "Escape":
-					e.preventDefault();
-					setSearchFilter("");
 					break;
 				default:
+					// Typing anywhere in the selector searches.
 					if (
 						e.key.length === 1 &&
 						!e.ctrlKey &&
 						!e.metaKey &&
-						!e.altKey
+						!e.altKey &&
+						e.target !== searchRef.current
 					) {
-						e.preventDefault();
-						setSearchFilter((prev) => prev + e.key);
-						if (searchRef.current) {
-							searchRef.current.focus();
-						}
+						searchRef.current?.focus();
 					}
-					break;
 			}
 		},
-		[filteredStatuses, focusedIndex, onToggleStatus, searchRef],
+		[statuses, focusedIndex, onToggleStatus],
 	);
 
-	useEffect(() => {
-		setFocusedIndex(filteredStatuses.length > 0 ? 0 : -1);
-	}, [searchFilter, filteredStatuses.length]);
+	/** Escape clears the search first; the modal closes on the next one. */
+	const handleEscape = useCallback((): boolean => {
+		if (!searchFilter) return false;
+		setSearchFilter("");
+		searchRef.current?.focus();
+		return true;
+	}, [searchFilter, setSearchFilter]);
 
 	useEffect(() => {
-		if (containerRef.current) {
-			containerRef.current.focus();
-		}
+		setFocusedIndex(statuses.length > 0 ? 0 : -1);
+	}, [searchFilter, statuses.length]);
+
+	useEffect(() => {
+		searchRef.current?.focus();
 	}, []);
 
 	return {
 		focusedIndex,
-		searchFilter,
-		filteredStatuses,
-		containerRef,
 		searchRef,
 		handleKeyDown,
-		setSearchFilter,
+		handleEscape,
 	};
 };

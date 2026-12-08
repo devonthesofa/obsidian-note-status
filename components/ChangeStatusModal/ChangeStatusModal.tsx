@@ -1,4 +1,4 @@
-import React from "react";
+import React, { MutableRefObject } from "react";
 import { Notice } from "obsidian";
 import { NoteStatus, StatusSelection } from "@/types/noteStatus";
 import {
@@ -17,6 +17,7 @@ export interface Props {
 	iconFrameMode?: "always" | "never";
 	iconColorMode?: "status" | "theme";
 	activeStatus?: NoteStatus;
+	escapeHandlerRef?: MutableRefObject<(() => boolean) | null>;
 	onRemoveStatus: (
 		frontmatterTagName: string,
 		status: NoteStatus,
@@ -35,6 +36,7 @@ export const ChangeStatusModal: React.FC<Props> = ({
 	iconFrameMode = "never",
 	iconColorMode = "status",
 	activeStatus,
+	escapeHandlerRef,
 	onRemoveStatus,
 	onSelectStatus,
 }) => {
@@ -51,22 +53,16 @@ export const ChangeStatusModal: React.FC<Props> = ({
 	};
 
 	return (
-		<>
-			<h1>
-				Change note status ({selection.fileCount} file
-				{selection.fileCount !== 1 ? "s" : ""})
-			</h1>
-
-			<StatusSelectorGroup
-				frontmatterTagName={frontmatterTagName}
-				availableStatuses={availableStatuses}
-				selection={selection}
-				templates={templates}
-				iconFrameMode={iconFrameMode}
-				iconColorMode={iconColorMode}
-				activeStatus={activeStatus}
-				onSelectedState={handleSelectedState}
-			/>
-		</>
+		<StatusSelectorGroup
+			frontmatterTagName={frontmatterTagName}
+			availableStatuses={availableStatuses}
+			selection={selection}
+			templates={templates}
+			iconFrameMode={iconFrameMode}
+			iconColorMode={iconColorMode}
+			activeStatus={activeStatus}
+			escapeHandlerRef={escapeHandlerRef}
+			onSelectedState={handleSelectedState}
+		/>
 	);
 };
