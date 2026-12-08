@@ -3,6 +3,8 @@ import { ObsidianIcon } from "./ObsidianIcon";
 
 interface SelectableListItemProps {
 	selected?: boolean;
+	/** Some of the selected items have it, not all. */
+	partial?: boolean;
 	focused?: boolean;
 	icon?: ReactNode;
 	children: ReactNode;
@@ -13,6 +15,7 @@ interface SelectableListItemProps {
 
 export const SelectableListItem: React.FC<SelectableListItemProps> = ({
 	selected = false,
+	partial = false,
 	focused = false,
 	icon,
 	children,
@@ -36,15 +39,16 @@ export const SelectableListItem: React.FC<SelectableListItemProps> = ({
 		<div
 			className={composedClassName}
 			data-selected={selected}
+			data-partial={partial}
 			data-focused={focused}
 			onClick={handleClick}
 			title={title}
 		>
 			{icon && <span className="selectable-list-item-icon">{icon}</span>}
 			<span className="selectable-list-item-content">{children}</span>
-			{selected && (
+			{(selected || partial) && (
 				<ObsidianIcon
-					name="check"
+					name={selected ? "check" : "minus"}
 					className="selectable-list-item-check"
 				/>
 			)}

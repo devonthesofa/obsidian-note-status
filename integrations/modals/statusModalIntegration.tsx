@@ -106,21 +106,11 @@ export class StatusModalIntegration extends Modal {
 			this.root = createRoot(contentEl);
 		}
 
-		let filesQuantity = 1;
-		if (
-			this.selectorService.noteStatusService instanceof
-			MultipleNoteStatusService
-		) {
-			filesQuantity =
-				this.selectorService.noteStatusService.selectedFilesQTY();
-		}
 		this.root.render(
 			<ChangeStatusModal
 				availableStatuses={NoteStatusService.getAllAvailableStatuses()}
-				currentStatuses={
-					this.selectorService.noteStatusService.statuses ?? {}
-				}
-				filesQuantity={filesQuantity}
+				selection={this.selectorService.noteStatusService.getSelection()}
+				frontmatterTagName={settingsService.settings.tagPrefix}
 				templates={settingsService.settings.templates}
 				iconFrameMode={
 					settingsService.settings.fileExplorerIconFrame || "never"

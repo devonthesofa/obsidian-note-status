@@ -1,13 +1,15 @@
-import React, { memo, useCallback } from "react";
+import React, { memo } from "react";
 import { NoteStatus } from "@/types/noteStatus";
 import { SelectableListItem } from "./SelectableListItem";
-import { getStatusTooltip, isStatusSelected } from "@/utils/statusUtils";
+import { getStatusTooltip } from "@/utils/statusUtils";
 import { StatusIconPreview } from "./StatusIconPreview";
 import { StatusIcon } from "./StatusIcon";
 
 interface StatusOptionProps {
 	status: NoteStatus;
-	isSelected: boolean;
+	/** How many of the notes have it, and how many there are. */
+	fileCount: number;
+	totalFiles: number;
 	isFocused: boolean;
 	onSelect: () => void;
 	iconFrameMode: "always" | "never";
@@ -17,7 +19,8 @@ interface StatusOptionProps {
 export const StatusModalOption: React.FC<StatusOptionProps> = memo(
 	({
 		status,
-		isSelected,
+		fileCount,
+		totalFiles,
 		isFocused,
 		onSelect,
 		iconFrameMode,
@@ -26,10 +29,12 @@ export const StatusModalOption: React.FC<StatusOptionProps> = memo(
 		const displayName = status.templateId
 			? `${status.name} (${status.templateId})`
 			: status.name;
+		const isPartial = fileCount > 0 && fileCount < totalFiles;
 
 		return (
 			<SelectableListItem
-				selected={isSelected}
+				selected={fileCount > 0 && fileCount === totalFiles}
+				partial={isPartial}
 				focused={isFocused}
 				icon={
 					<div className="note-status-option__icon-wrapper">
@@ -65,45 +70,50 @@ export const StatusModalOption: React.FC<StatusOptionProps> = memo(
 						</span>
 					)}
 				</div>
+				{isPartial && (
+					<span
+						className="note-status-option__count"
+						aria-label={`In ${fileCount} of ${totalFiles} notes`}
+					>
+						{fileCount}/{totalFiles}
+					</span>
+				)}
 			</SelectableListItem>
 		);
 	},
 );
 
 export interface Props {
-	currentStatuses: NoteStatus[];
 	availableStatuses: NoteStatus[];
+	/** How many notes are being changed, and how many have each status. */
+	totalFiles: number;
+	getFileCount: (status: NoteStatus) => number;
 	focusedIndex?: number;
-	onToggleStatus: (status: NoteStatus, selected: boolean) => void;
+	/** Adds the status to every note, or removes it when all have it. */
+	onToggleStatus: (status: NoteStatus) => void;
 	iconFrameMode?: "always" | "never";
 	iconColorMode?: "status" | "theme";
 }
 
 export const StatusSelector: React.FC<Props> = ({
-	currentStatuses,
 	availableStatuses,
+	totalFiles,
+	getFileCount,
 	focusedIndex = -1,
 	onToggleStatus,
 	iconFrameMode = "never",
 	iconColorMode = "status",
 }) => {
-	const handleSelectStatus = useCallback(
-		(status: NoteStatus) => {
-			const selected = isStatusSelected(status, currentStatuses);
-			onToggleStatus(status, !selected);
-		},
-		[currentStatuses, onToggleStatus],
-	);
-
 	return (
 		<div className="note-status-options" role="listbox">
 			{availableStatuses.map((status, index) => (
 				<StatusModalOption
 					key={`${status.templateId || "custom"}:${status.name}:${status.description}:${status.color}:${status.icon}:${status.lucideIcon ?? ""}`}
 					status={status}
-					isSelected={isStatusSelected(status, currentStatuses)}
+					fileCount={getFileCount(status)}
+					totalFiles={totalFiles}
 					isFocused={index === focusedIndex}
-					onSelect={() => handleSelectStatus(status)}
+					onSelect={() => onToggleStatus(status)}
 					iconFrameMode={iconFrameMode}
 					iconColorMode={iconColorMode}
 				/>

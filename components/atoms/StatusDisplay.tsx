@@ -23,6 +23,10 @@ interface StatusDisplayProps {
 	hasNameConflicts?: boolean;
 	templateNameMode?: "always" | "never" | "auto";
 	icon?: ReactNode;
+	/** Chip only: extra class and content after the name. */
+	className?: string;
+	suffix?: ReactNode;
+	title?: string;
 	onRemove?: () => void;
 	onClick?: () => void;
 }
@@ -37,6 +41,9 @@ export const StatusDisplay: FC<StatusDisplayProps> = memo(
 		hasNameConflicts = false,
 		templateNameMode = "auto",
 		icon,
+		className,
+		suffix,
+		title,
 		onRemove,
 		onClick,
 	}) => {
@@ -95,6 +102,7 @@ export const StatusDisplay: FC<StatusDisplayProps> = memo(
 				"note-status-chip",
 				isRemoving ? "note-status-chip--removing" : "",
 				onClick ? "note-status-chip--clickable" : "",
+				className ?? "",
 			]
 				.filter(Boolean)
 				.join(" ");
@@ -102,7 +110,7 @@ export const StatusDisplay: FC<StatusDisplayProps> = memo(
 			return (
 				<div
 					className={chipClassName}
-					title={getStatusTooltip(status)}
+					title={title ?? getStatusTooltip(status)}
 					data-clickable={!!onClick}
 					onClick={handleClick}
 				>
@@ -110,6 +118,7 @@ export const StatusDisplay: FC<StatusDisplayProps> = memo(
 					<span className="note-status-chip__text">
 						{getDisplayName()}
 					</span>
+					{suffix}
 					{removable && (
 						<button
 							type="button"
