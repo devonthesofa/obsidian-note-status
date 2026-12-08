@@ -1,332 +1,498 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, {
+	MutableRefObject,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { App, Modal } from "obsidian";
+import { createRoot, Root } from "react-dom/client";
 import { StatusTemplate } from "@/types/pluginSettings";
 import { NoteStatus } from "@/types/noteStatus";
 import { Input } from "@/components/atoms/Input";
+import { ObsidianIcon } from "@/components/atoms/ObsidianIcon";
 import { SettingItem } from "./SettingItem";
-import { CustomStatusItem } from "./CustomStatusItem";
-import { isCustomTemplate } from "@/utils/templateUtils";
+import { TemplateStatusRow } from "./TemplateStatusRow";
+import { isCustomTemplate, isTemplateNameUnique } from "@/utils/templateUtils";
 import settingsService from "@/core/settingsService";
+import { askChoice } from "./choiceModal";
 
-interface TemplateEditorModalProps {
+export type TemplateEditorResult = {
+	template: StatusTemplate;
+	/** Old status name → new name, for the statuses the user renamed. */
+	renamedStatuses: Map<string, string>;
+	/** Names of the original statuses that were removed. */
+	removedStatuses: Set<string>;
+};
+
+/** A status in the editor; the key stays the same while it is edited. */
+export type EditorStatus = {
+	key: string;
+	originalName?: string;
+	status: NoteStatus;
+};
+
+let nextStatusKey = 0;
+const createStatusKey = () => `status-${nextStatusKey++}`;
+
+const emptyStatus = (): NoteStatus => ({
+	name: "",
+	icon: "",
+	lucideIcon: "",
+	color: "#888888",
+});
+
+const toSlug = (value: string) =>
+	value
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "");
+
+type TemplateEditorProps = {
 	template?: StatusTemplate;
-	onSave: (template: StatusTemplate) => void;
+	onSave: (result: TemplateEditorResult) => Promise<boolean>;
 	onCancel: () => void;
-}
+	dirtyRef: MutableRefObject<boolean>;
+};
 
-export const TemplateEditorModal: React.FC<TemplateEditorModalProps> = ({
+const TemplateEditor: React.FC<TemplateEditorProps> = ({
 	template,
 	onSave,
 	onCancel,
+	dirtyRef,
 }) => {
-	const isCustom = useMemo(
-		() => (template ? isCustomTemplate(template) : true),
-		[template],
-	);
-	const [name, setName] = useState(template?.name || "");
-	const [id, setId] = useState(template?.id || "");
-	const [isIdTouched, setIsIdTouched] = useState(!!template?.id);
-	const [isIdUnlocked, setIsIdUnlocked] = useState(false);
-	const [isAuthorUnlocked, setIsAuthorUnlocked] = useState(false);
-	const [description, setDescription] = useState(template?.description || "");
-	const [language, setLanguage] = useState(template?.language || "");
-	const [type, setType] = useState(template?.type || "");
-	const [authorGithub, setAuthorGithub] = useState(
-		template?.authorGithub || "",
-	);
-	const [statuses, setStatuses] = useState<NoteStatus[]>(
-		template?.statuses || [
-			{
-				name: "",
-				icon: "",
-				lucideIcon: "",
-				color: "#888888",
-				templateId: template?.id || "",
-			},
-		],
-	);
-
 	const isEditing = !!template;
-	const isIdUnique =
-		isEditing && id === template?.id
-			? true
-			: !settingsService.settings.templates.some(
-					(t) => t.id === id.trim(),
-				);
+	const isCustom = template ? isCustomTemplate(template) : true;
 
-	const isValid =
-		name.trim().length > 0 &&
-		id.trim().length > 0 &&
-		isIdUnique &&
-		description.trim().length > 0 &&
-		statuses.some((s) => s.name.trim().length > 0);
+	const [name, setName] = useState(template?.name ?? "");
+	const [id, setId] = useState(template?.id ?? "");
+	const [isIdTouched, setIsIdTouched] = useState(isEditing);
+	const [isIdUnlocked, setIsIdUnlocked] = useState(!isEditing);
+	const [description, setDescription] = useState(template?.description ?? "");
+	const [type, setType] = useState(template?.type ?? "");
+	const [language, setLanguage] = useState(template?.language ?? "");
+	const [authorGithub, setAuthorGithub] = useState(
+		template?.authorGithub ?? "",
+	);
+	const [isAuthorUnlocked, setIsAuthorUnlocked] = useState(isCustom);
+	const [items, setItems] = useState<EditorStatus[]>(() =>
+		template?.statuses.length
+			? template.statuses.map((status) => ({
+					key: createStatusKey(),
+					originalName: status.name,
+					status: { ...status },
+				}))
+			: [{ key: createStatusKey(), status: emptyStatus() }],
+	);
+	const [newStatusKey, setNewStatusKey] = useState<string | null>(null);
+	const [isSaving, setIsSaving] = useState(false);
 
-	const handleSave = useCallback(() => {
-		if (!isValid) return;
+	const templateId = id.trim();
 
-		const templateId = id.trim();
-		const validStatuses = statuses.filter((s) => s.name.trim().length > 0);
-
-		// Update templateId for all statuses
-		const statusesWithTemplateId = validStatuses.map((s) => ({
-			...s,
-			templateId,
-		}));
-
-		const savedTemplate: StatusTemplate = {
+	const buildTemplate = useCallback(
+		(): StatusTemplate => ({
+			...(template ?? {}),
 			id: templateId,
 			name: name.trim(),
 			description: description.trim(),
-			language: language.trim() || undefined,
 			type: type.trim() || undefined,
+			language: language.trim() || undefined,
 			authorGithub: authorGithub.trim() || undefined,
-			statuses: statusesWithTemplateId,
-		};
-
-		onSave(savedTemplate);
-	}, [
-		id,
-		name,
-		description,
-		language,
-		type,
-		authorGithub,
-		statuses,
-		isValid,
-		onSave,
-	]);
-
-	const handleNameChange = useCallback(
-		(val: string) => {
-			setName(val);
-			if (!isIdTouched && !isEditing) {
-				setId(val.toLowerCase().replace(/[^a-z0-9]/g, "-"));
-			}
-		},
-		[isIdTouched, isEditing],
+			statuses: items
+				.filter((item) => item.status.name.trim())
+				.map((item) => ({
+					...item.status,
+					name: item.status.name.trim(),
+					templateId,
+				})),
+		}),
+		[
+			template,
+			templateId,
+			name,
+			description,
+			type,
+			language,
+			authorGithub,
+			items,
+		],
 	);
 
-	const handleIdChange = useCallback((val: string) => {
-		setId(val.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+	const initialSnapshot = useRef<string | null>(null);
+	const snapshot = JSON.stringify(buildTemplate());
+	if (initialSnapshot.current === null) {
+		initialSnapshot.current = snapshot;
+	}
+	useEffect(() => {
+		dirtyRef.current = snapshot !== initialSnapshot.current;
+	}, [snapshot, dirtyRef]);
+
+	const statusErrors = useMemo(() => {
+		const errors = new Map<string, string>();
+		const seen = new Map<string, string>();
+		items.forEach((item) => {
+			const statusName = item.status.name.trim();
+			if (!statusName) return;
+			if (statusName.includes(":")) {
+				errors.set(item.key, 'A status name cannot contain ":".');
+				return;
+			}
+			if (seen.has(statusName)) {
+				errors.set(item.key, "Another status has this name.");
+				return;
+			}
+			seen.set(statusName, item.key);
+		});
+		return errors;
+	}, [items]);
+
+	const errors = useMemo(() => {
+		const list: string[] = [];
+		if (!name.trim()) {
+			list.push("Enter a template name.");
+		} else if (!isTemplateNameUnique(name.trim(), template?.id)) {
+			list.push("Another template has this name.");
+		}
+		if (!templateId) {
+			list.push("Enter a template ID.");
+		} else if (
+			templateId !== template?.id &&
+			settingsService.settings.templates.some((t) => t.id === templateId)
+		) {
+			list.push("Another template has this ID.");
+		}
+		if (!description.trim()) list.push("Enter a description.");
+		if (!items.some((item) => item.status.name.trim())) {
+			list.push("Add at least one status with a name.");
+		}
+		if (statusErrors.size) list.push("Fix the highlighted statuses.");
+		return list;
+	}, [name, templateId, description, items, statusErrors, template?.id]);
+
+	const handleNameChange = (value: string) => {
+		setName(value);
+		if (!isIdTouched) setId(toSlug(value));
+	};
+
+	const handleIdChange = (value: string) => {
+		setId(value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
 		setIsIdTouched(true);
-	}, []);
+	};
 
-	const handleAddStatus = useCallback(() => {
-		setStatuses((prev) => [
-			...prev,
-			{
-				name: "",
-				icon: "",
-				lucideIcon: "",
-				color: "#888888",
-				templateId: template?.id || "",
-			},
-		]);
-	}, [template?.id]);
-
-	const handleStatusChange = useCallback(
-		(
-			index: number,
-			column: "name" | "icon" | "color" | "description" | "lucideIcon",
-			value: string,
-		) => {
-			setStatuses((prev) =>
-				prev.map((status, i) =>
-					i === index ? { ...status, [column]: value } : status,
+	const updateStatus = useCallback(
+		(key: string, changes: Partial<NoteStatus>) =>
+			setItems((prev) =>
+				prev.map((item) =>
+					item.key === key
+						? { ...item, status: { ...item.status, ...changes } }
+						: item,
 				),
-			);
-		},
+			),
 		[],
 	);
 
-	const handleStatusRemove = useCallback((index: number) => {
-		setStatuses((prev) => prev.filter((_, i) => i !== index));
-	}, []);
+	const removeStatus = useCallback(
+		(key: string) =>
+			setItems((prev) => prev.filter((item) => item.key !== key)),
+		[],
+	);
 
-	const handleMoveUp = useCallback((index: number) => {
-		if (index <= 0) return;
-		setStatuses((prev) => {
-			const newStatuses = [...prev];
-			[newStatuses[index - 1], newStatuses[index]] = [
-				newStatuses[index],
-				newStatuses[index - 1],
-			];
-			return newStatuses;
+	const moveStatus = useCallback((from: number, to: number) => {
+		setItems((prev) => {
+			if (to < 0 || to >= prev.length || from === to) return prev;
+			const next = [...prev];
+			const [moved] = next.splice(from, 1);
+			next.splice(to, 0, moved);
+			return next;
 		});
 	}, []);
 
-	const handleMoveDown = useCallback((index: number) => {
-		setStatuses((prev) => {
-			if (index >= prev.length - 1) return prev;
-			const newStatuses = [...prev];
-			[newStatuses[index], newStatuses[index + 1]] = [
-				newStatuses[index + 1],
-				newStatuses[index],
-			];
-			return newStatuses;
+	const addStatus = () => {
+		const key = createStatusKey();
+		setItems((prev) => [...prev, { key, status: emptyStatus() }]);
+		setNewStatusKey(key);
+	};
+
+	// Reordering by dragging the handle, with the pointer so it also works on
+	// touch screens. The row follows the pointer past the middle of the next.
+	const listRef = useRef<HTMLDivElement>(null);
+	const [draggingKey, setDraggingKey] = useState<string | null>(null);
+
+	const handleDragMove = (clientY: number) => {
+		const rows = Array.from(
+			listRef.current?.querySelectorAll<HTMLElement>(
+				":scope > .template-status-row",
+			) ?? [],
+		);
+		const from = items.findIndex((item) => item.key === draggingKey);
+		if (from === -1) return;
+		let before = rows.findIndex((row) => {
+			const box = row.getBoundingClientRect();
+			return clientY < box.top + box.height / 2;
 		});
-	}, []);
+		if (before === -1) before = rows.length;
+		moveStatus(from, before > from ? before - 1 : before);
+	};
+
+	const handleSave = async () => {
+		if (errors.length || isSaving) return;
+		const saved = buildTemplate();
+		const finalNames = new Set(
+			items.map((item) => item.status.name.trim()),
+		);
+		const renamedStatuses = new Map<string, string>();
+		items.forEach(({ originalName, status }) => {
+			const newName = status.name.trim();
+			if (originalName && newName && newName !== originalName) {
+				renamedStatuses.set(originalName, newName);
+			}
+		});
+		const removedStatuses = new Set(
+			(template?.statuses ?? [])
+				.map((status) => status.name)
+				.filter(
+					(original) =>
+						!items.some(
+							(item) =>
+								item.originalName === original &&
+								item.status.name.trim(),
+						) && !finalNames.has(original),
+				),
+		);
+		setIsSaving(true);
+		try {
+			await onSave({ template: saved, renamedStatuses, removedStatuses });
+		} finally {
+			setIsSaving(false);
+		}
+	};
 
 	return (
-		<div className="template-editor-modal">
-			<div className="template-editor-modal__header">
-				<h2>{isEditing ? "Edit Template" : "Create New Template"}</h2>
-			</div>
-
-			<div className="template-editor-modal__content">
-				<SettingItem
-					name="Template Name"
-					description="A unique name for your template"
-				>
+		<div className="note-status-template-editor">
+			<div className="note-status-template-editor__body">
+				<SettingItem name="Name">
 					<Input
 						variant="text"
 						value={name}
 						onChange={handleNameChange}
-						placeholder="e.g. Project Workflow"
+						placeholder="e.g. Project workflow"
 					/>
 				</SettingItem>
 
 				<SettingItem
-					name="Template ID"
-					description={
-						"A unique identifier for your template (used in the frontmatter settings). Cannot contain spaces." +
-						(!isIdUnique && id.trim().length > 0
-							? " (This ID is already taken!)"
-							: "") +
-						(isEditing && !isIdUnlocked
-							? " Warning: Changing this ID will detach it from existing notes using it."
-							: "")
-					}
-				>
-					<div
-						style={{
-							display: "flex",
-							gap: "8px",
-							alignItems: "center",
-							width: "100%",
-						}}
-					>
-						<Input
-							variant="text"
-							value={id}
-							onChange={handleIdChange}
-							placeholder="e.g. project-workflow"
-							disabled={isEditing && !isIdUnlocked}
-						/>
-						{isEditing && !isIdUnlocked && (
-							<button onClick={() => setIsIdUnlocked(true)}>
-								Unlock
-							</button>
-						)}
-					</div>
-				</SettingItem>
-
-				<SettingItem
 					name="Description"
-					description="Brief description of the template's purpose"
+					description="What the workflow is for."
 				>
 					<Input
 						variant="text"
 						value={description}
 						onChange={setDescription}
-						placeholder="e.g. Status workflow for project management"
+						placeholder="e.g. Statuses for project management"
 					/>
 				</SettingItem>
 
 				<SettingItem
-					name="Template Type (Optional)"
-					description="Categorize your template (e.g. Academic, Project Management, Writing, General)"
-				>
-					<Input
-						variant="text"
-						value={type}
-						onChange={setType}
-						placeholder="e.g. Project Management"
-					/>
-				</SettingItem>
-
-				<SettingItem
-					name="Language (Optional)"
-					description="Primary language of the statuses in this template"
-				>
-					<Input
-						variant="text"
-						value={language}
-						onChange={setLanguage}
-						placeholder="e.g. English"
-					/>
-				</SettingItem>
-
-				<SettingItem
-					name="Author GitHub Username (Optional)"
+					name="ID"
 					description={
-						isCustom
-							? "Your GitHub username for attribution"
-							: "Original author of the marketplace template"
+						isEditing
+							? `Notes store statuses as "${templateId || "id"}:status". If you change it, you can update the notes when you save.`
+							: `Notes store statuses as "${templateId || "id"}:status".`
 					}
 				>
-					<div
-						style={{
-							display: "flex",
-							gap: "8px",
-							alignItems: "center",
-							width: "100%",
-						}}
-					>
+					<div className="note-status-template-editor__inline">
 						<Input
 							variant="text"
-							value={authorGithub}
-							onChange={setAuthorGithub}
-							placeholder="e.g. janedoe"
-							disabled={!isCustom && !isAuthorUnlocked}
+							value={id}
+							onChange={handleIdChange}
+							placeholder="e.g. project-workflow"
+							disabled={!isIdUnlocked}
 						/>
-						{!isCustom && !isAuthorUnlocked && (
-							<button onClick={() => setIsAuthorUnlocked(true)}>
-								Unlock
+						{!isIdUnlocked && (
+							<button onClick={() => setIsIdUnlocked(true)}>
+								Change
 							</button>
 						)}
 					</div>
 				</SettingItem>
 
-				<SettingItem
-					name="Statuses"
-					description="Define the statuses included in this template, including emojis and optional Lucide icons"
-					vertical
-				>
-					<div className="template-editor-statuses">
-						{statuses.map((status, index) => (
-							<CustomStatusItem
-								key={index}
-								status={status}
+				<div className="note-status-template-editor__statuses">
+					<div className="note-status-template-editor__statuses-header">
+						<div className="setting-item-name">Statuses</div>
+						<div className="setting-item-description">
+							Drag the handle to reorder. Open a status to choose
+							its icon and description.
+						</div>
+					</div>
+					<div
+						ref={listRef}
+						className="note-status-template-editor__status-list"
+						onPointerMove={(e) =>
+							draggingKey && handleDragMove(e.clientY)
+						}
+					>
+						{items.map((item, index) => (
+							<TemplateStatusRow
+								key={item.key}
+								item={item}
 								index={index}
-								onCustomStatusChange={handleStatusChange}
-								onCustomStatusRemove={handleStatusRemove}
-								onMoveUp={handleMoveUp}
-								onMoveDown={handleMoveDown}
-								canMoveUp={index > 0}
-								canMoveDown={index < statuses.length - 1}
+								count={items.length}
+								error={statusErrors.get(item.key)}
+								isDragging={draggingKey === item.key}
+								autoFocus={newStatusKey === item.key}
+								onChange={updateStatus}
+								onRemove={removeStatus}
+								onMove={moveStatus}
+								onDragStart={setDraggingKey}
+								onDragEnd={() => setDraggingKey(null)}
 							/>
 						))}
-
-						<button
-							className="mod-cta template-editor-add-status"
-							onClick={handleAddStatus}
-						>
-							+ Add Status
-						</button>
 					</div>
-				</SettingItem>
+					<button
+						className="note-status-template-editor__add"
+						onClick={addStatus}
+					>
+						<ObsidianIcon name="plus" size={16} />
+						Add status
+					</button>
+				</div>
+
+				<details className="note-status-template-editor__details">
+					<summary>Marketplace details</summary>
+					<SettingItem
+						name="Type"
+						description="e.g. Academic, Project Management, Writing, General."
+					>
+						<Input
+							variant="text"
+							value={type}
+							onChange={setType}
+							placeholder="Optional"
+						/>
+					</SettingItem>
+					<SettingItem
+						name="Language"
+						description="Language of the status names."
+					>
+						<Input
+							variant="text"
+							value={language}
+							onChange={setLanguage}
+							placeholder="Optional"
+						/>
+					</SettingItem>
+					<SettingItem
+						name="Author"
+						description={
+							isCustom
+								? "Your GitHub username, shown on the template."
+								: "GitHub username of the original author."
+						}
+					>
+						<div className="note-status-template-editor__inline">
+							<Input
+								variant="text"
+								value={authorGithub}
+								onChange={setAuthorGithub}
+								placeholder="Optional"
+								disabled={!isAuthorUnlocked}
+							/>
+							{!isAuthorUnlocked && (
+								<button
+									onClick={() => setIsAuthorUnlocked(true)}
+								>
+									Change
+								</button>
+							)}
+						</div>
+					</SettingItem>
+				</details>
 			</div>
 
-			<div className="template-editor-modal__actions">
+			<div className="modal-button-container note-status-template-editor__footer">
+				{errors.length > 0 && (
+					<span className="note-status-template-editor__error">
+						{errors[0]}
+					</span>
+				)}
+				<button onClick={onCancel}>Cancel</button>
 				<button
 					className="mod-cta"
-					onClick={handleSave}
-					disabled={!isValid}
+					onClick={() => {
+						handleSave().catch(console.error);
+					}}
+					disabled={errors.length > 0 || isSaving}
 				>
-					{isEditing ? "Save Changes" : "Create Template"}
+					{isEditing ? "Save" : "Create template"}
 				</button>
-				<button onClick={onCancel}>Cancel</button>
 			</div>
 		</div>
 	);
 };
+
+type TemplateEditorModalOptions = {
+	template?: StatusTemplate;
+	/** Resolves true when the template was saved and the editor can close. */
+	onSave: (result: TemplateEditorResult) => Promise<boolean>;
+};
+
+export class TemplateEditorModal extends Modal {
+	private root: Root | null = null;
+	private readonly dirtyRef: MutableRefObject<boolean> = { current: false };
+	private canClose = false;
+
+	constructor(
+		app: App,
+		private readonly options: TemplateEditorModalOptions,
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		const { template, onSave } = this.options;
+		this.titleEl.setText(template ? "Edit template" : "Create template");
+		this.modalEl.addClass("note-status-template-editor-modal");
+		this.root = createRoot(this.contentEl);
+		this.root.render(
+			<TemplateEditor
+				template={template}
+				dirtyRef={this.dirtyRef}
+				onCancel={() => this.close()}
+				onSave={async (result) => {
+					const saved = await onSave(result);
+					if (saved) this.closeWithoutAsking();
+					return saved;
+				}}
+			/>,
+		);
+	}
+
+	/** Escape, the close button and clicking outside ask before losing edits. */
+	close(): void {
+		if (this.canClose || !this.dirtyRef.current) {
+			super.close();
+			return;
+		}
+		askChoice(this.app, {
+			title: "Discard changes?",
+			message: ["The changes to this template have not been saved."],
+			cancelLabel: "Keep editing",
+			choices: [{ id: "discard", label: "Discard", variant: "warning" }],
+		})
+			.then((choice) => {
+				if (choice === "discard") this.closeWithoutAsking();
+			})
+			.catch(console.error);
+	}
+
+	private closeWithoutAsking(): void {
+		this.canClose = true;
+		this.close();
+	}
+
+	onClose(): void {
+		this.root?.unmount();
+		this.root = null;
+		this.contentEl.empty();
+	}
+}

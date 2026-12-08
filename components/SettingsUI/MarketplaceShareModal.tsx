@@ -1,17 +1,14 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { Notice } from "obsidian";
+import { App, Modal, Notice } from "obsidian";
+import { createRoot, Root } from "react-dom/client";
 import { StatusTemplate } from "@/types/pluginSettings";
 import { ObsidianIcon } from "../atoms/ObsidianIcon";
 
-interface MarketplaceShareModalProps {
+interface MarketplaceShareProps {
 	template: StatusTemplate;
-	onClose: () => void;
 }
 
-export const MarketplaceShareModal: React.FC<MarketplaceShareModalProps> = ({
-	template,
-	onClose,
-}) => {
+const MarketplaceShare: React.FC<MarketplaceShareProps> = ({ template }) => {
 	const [copied, setCopied] = useState(false);
 
 	const marketplaceTemplate = {
@@ -43,12 +40,8 @@ export const MarketplaceShareModal: React.FC<MarketplaceShareModalProps> = ({
 	}, [copied]);
 
 	return (
-		<div className="template-editor-modal marketplace-share-modal">
-			<div className="template-editor-modal__header">
-				<h2>Submit to Marketplace</h2>
-			</div>
-
-			<div className="template-editor-modal__content">
+		<div className="marketplace-share">
+			<div>
 				<p>
 					Share your template with the community by following these
 					steps:
@@ -109,10 +102,30 @@ export const MarketplaceShareModal: React.FC<MarketplaceShareModalProps> = ({
 					<pre>{jsonString}</pre>
 				</div>
 			</div>
-
-			<div className="template-editor-modal__actions">
-				<button onClick={onClose}>Close</button>
-			</div>
 		</div>
 	);
 };
+
+export class MarketplaceShareModal extends Modal {
+	private root: Root | null = null;
+
+	constructor(
+		app: App,
+		private readonly template: StatusTemplate,
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		this.titleEl.setText("Submit to marketplace");
+		this.modalEl.addClass("note-status-marketplace-modal");
+		this.root = createRoot(this.contentEl);
+		this.root.render(<MarketplaceShare template={this.template} />);
+	}
+
+	onClose(): void {
+		this.root?.unmount();
+		this.root = null;
+		this.contentEl.empty();
+	}
+}

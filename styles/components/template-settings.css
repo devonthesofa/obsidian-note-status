@@ -191,93 +191,171 @@
 	--template-badge-color: var(--color-orange);
 }
 
-/* Template Editor Modal */
-.template-editor-modal {
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-l);
-	box-shadow: var(--shadow-l);
-	max-width: 800px;
-	width: 100%;
+/* Template editor (Obsidian modal) */
+.note-status-template-editor-modal {
+	width: min(720px, 100%);
 }
 
-.template-editor-modal__header {
-	padding: var(--size-4-4) var(--size-4-6);
-	background: var(--background-secondary);
-	border-bottom: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-l) var(--radius-l) 0 0;
+.note-status-template-editor-modal .modal-content {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
 }
 
-.template-editor-modal__header h2 {
-	margin: 0;
-	padding: 0;
-	font-size: var(--font-ui-larger);
-	font-weight: var(--font-bold);
-	color: var(--text-normal);
+.note-status-template-editor {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
 }
 
-.template-editor-modal__content {
-	padding: var(--size-4-6);
-	max-height: 70vh;
+.note-status-template-editor__body {
+	min-height: 0;
 	overflow-y: auto;
 }
 
-.template-editor-statuses {
+.note-status-template-editor__inline {
 	display: flex;
-	flex-direction: column;
-	gap: var(--size-4-3);
+	align-items: center;
+	gap: var(--size-4-2);
 }
 
-.template-editor-add-status {
+.note-status-template-editor__statuses {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	padding-block: var(--size-4-3);
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.note-status-template-editor__status-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-2);
+}
+
+.note-status-template-editor__add {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: var(--size-2-2);
+}
+
+.note-status-template-editor__details {
+	border-top: 1px solid var(--background-modifier-border);
+	padding-top: var(--size-4-3);
+}
+
+.note-status-template-editor__details > summary {
+	cursor: pointer;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.note-status-template-editor__footer {
+	align-items: center;
+	border-top: 1px solid var(--background-modifier-border);
+	padding-top: var(--size-4-3);
+}
+
+.note-status-template-editor__error {
+	margin-inline-end: auto;
+	color: var(--text-error);
+	font-size: var(--font-ui-small);
+}
+
+/* One compact row per status; the details open below it. */
+.template-status-row {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-primary-alt);
+}
+
+.template-status-row.is-dragging {
+	border-color: var(--interactive-accent);
+	box-shadow: var(--shadow-s);
+}
+
+.template-status-row.has-error {
+	border-color: var(--text-error);
+}
+
+.template-status-row__main {
 	display: flex;
 	align-items: center;
 	gap: var(--size-2-2);
-	align-self: flex-start;
-	margin-top: var(--size-4-2);
+	padding: var(--size-2-2) var(--size-2-3);
 }
 
-.template-editor-add-status .lucide {
-	width: 16px;
-	height: 16px;
+.template-status-row__handle {
+	cursor: grab;
+	touch-action: none;
 }
 
-.template-editor-modal__actions {
+.template-status-row.is-dragging .template-status-row__handle {
+	cursor: grabbing;
+}
+
+.template-status-row__icon {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: var(--input-height);
+	height: var(--input-height);
+	padding: 0;
+}
+
+/* Relative: the hidden label text must stay inside the scrolling body. */
+.template-status-row__name,
+.template-status-row__color {
+	position: relative;
+}
+
+.template-status-row__name {
 	display: flex;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.template-status-row__color {
+	display: flex;
+	flex-shrink: 0;
+}
+
+.note-status-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.template-status-row__remove:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.template-status-row__error {
+	padding: 0 var(--size-4-3) var(--size-2-3);
+	color: var(--text-error);
+	font-size: var(--font-ui-smaller);
+}
+
+.template-status-row__details {
+	display: flex;
+	flex-direction: column;
 	gap: var(--size-4-2);
-	justify-content: flex-end;
-	padding: var(--size-4-4) var(--size-4-6);
-	background: var(--background-secondary);
+	padding: var(--size-4-2) var(--size-4-3) var(--size-4-3);
 	border-top: 1px solid var(--background-modifier-border);
-	border-radius: 0 0 var(--radius-l) var(--radius-l);
 }
 
-.template-editor-modal__actions button {
-	padding: var(--size-2-3) var(--size-4-4);
-	border-radius: var(--radius-m);
-	font-size: var(--font-ui-medium);
-	font-weight: var(--font-medium);
-	cursor: pointer;
-	transition: all var(--anim-duration-fast) ease;
-	border: 1px solid var(--background-modifier-border);
-}
-
-.template-editor-modal__actions button:not(.mod-cta) {
-	background: var(--interactive-normal);
-	color: var(--text-normal);
-}
-
-.template-editor-modal__actions button:not(.mod-cta):hover {
-	background: var(--interactive-hover);
-}
-
-.template-editor-modal__actions .mod-cta:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
-	transform: none;
-}
-
-.template-editor-modal__actions .mod-cta:disabled:hover {
-	transform: none;
+.template-status-row__label {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
 }
 
 /* Marketplace Share Modal */
@@ -352,20 +430,32 @@
 }
 
 /* Marketplace Browse Modal */
-.marketplace-header-content {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	align-items: center;
-	width: 100%;
-	gap: var(--size-4-2) var(--size-4-4);
+/* Marketplace (Obsidian modal): the filters stay above the results */
+.note-status-marketplace-modal {
+	width: min(860px, 100%);
 }
 
-/* The filters get their own row under the title: next to it, the search
-   was left with a few characters of room. */
+.note-status-marketplace-modal .modal-content {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.marketplace-browser {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+	min-height: 0;
+}
+
+.marketplace-browser__results {
+	min-height: 0;
+	overflow-y: auto;
+}
+
 .marketplace-filters {
 	display: flex;
-	flex: 1 1 100%;
+	flex-shrink: 0;
 	gap: var(--size-4-2);
 	min-width: 0;
 }
@@ -373,12 +463,6 @@
 .marketplace-filters .note-status-input--search {
 	flex: 1 1 auto;
 	min-width: 120px;
-}
-
-.marketplace-header-content h2 {
-	margin: 0;
-	padding: 0;
-	white-space: nowrap;
 }
 
 .marketplace-grid {
@@ -487,23 +571,4 @@
 	.template-settings-actions {
 		flex-direction: column;
 	}
-
-	.template-editor-modal {
-		margin: var(--size-4-2);
-		max-width: calc(100% - var(--size-4-4));
-	}
-}
-
-/* Scrollbar for template editor */
-.template-editor-modal__content::-webkit-scrollbar {
-	width: var(--scrollbar-width);
-}
-
-.template-editor-modal__content::-webkit-scrollbar-thumb {
-	background: var(--scrollbar-thumb-bg);
-	border-radius: var(--radius-s);
-}
-
-.template-editor-modal__content::-webkit-scrollbar-thumb:hover {
-	background: var(--scrollbar-active-bg);
 }
