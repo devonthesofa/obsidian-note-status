@@ -1,5 +1,5 @@
 import { App, TFile } from "obsidian";
-import { StatusMutation, StatusStore } from "./types";
+import { StatusMutation, StatusStore, StatusStoreOptions } from "./types";
 
 export class FrontmatterStatusStore implements StatusStore {
 	constructor(private readonly app: App) {}
@@ -20,7 +20,7 @@ export class FrontmatterStatusStore implements StatusStore {
 		file: TFile,
 		frontmatterTagName: string,
 		mutator: (current: string[]) => StatusMutation,
-		options: { storeAsArray: boolean },
+		options: StatusStoreOptions,
 	): Promise<boolean> {
 		let changed = false;
 		await this.app.fileManager.processFrontMatter(
@@ -33,11 +33,17 @@ export class FrontmatterStatusStore implements StatusStore {
 
 				if (!mutation.hasChanged) return;
 
+				const current = frontmatter?.[frontmatterTagName];
+				const storeAsArray =
+					options.keepExistingShape && current !== undefined
+						? Array.isArray(current) ||
+							mutation.nextStatuses.length > 1
+						: options.storeAsArray;
 				this.writeStatuses(
 					frontmatter,
 					frontmatterTagName,
 					mutation.nextStatuses,
-					options.storeAsArray,
+					storeAsArray,
 				);
 				changed = true;
 			},
