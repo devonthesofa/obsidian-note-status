@@ -17,6 +17,25 @@
 	line-height: var(--line-height-tight);
 }
 
+/* Table pills are Obsidian's editable pills: its hover and table rules are
+   more specific than a single class and would drop the status colors. */
+.note-status-bases-pill.multi-select-pill {
+	border-width: 1px;
+}
+
+.note-status-bases-pill.multi-select-pill:hover {
+	border-color: color-mix(
+		in srgb,
+		var(--note-status-pill-color) 70%,
+		transparent
+	);
+	background-color: color-mix(
+		in srgb,
+		var(--note-status-pill-color) 25%,
+		transparent
+	);
+}
+
 .note-status-bases-pill__icon {
 	display: inline-flex;
 	align-items: center;
