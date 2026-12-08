@@ -183,18 +183,26 @@
 	height: var(--size-3-2);
 }
 
-/* Template variant */
+/* Template variant: the same tinted pill as the Bases status pills */
 .template-status-chip {
+	--template-status-color: var(--text-faint);
 	display: inline-flex;
 	align-items: center;
 	gap: var(--size-2-1);
-	padding: var(--size-2-1) var(--size-2-3);
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-m);
+	padding: 1px var(--size-4-1);
+	border: 1px solid
+		color-mix(in srgb, var(--template-status-color) 45%, transparent);
+	border-radius: var(--radius-s);
+	background-color: color-mix(
+		in srgb,
+		var(--template-status-color) 15%,
+		transparent
+	);
+	color: var(--text-normal);
 	font-size: var(--font-ui-smaller);
+	line-height: var(--line-height-tight);
 	cursor: default;
-	transition: background var(--anim-duration-fast) ease;
+	transition: background-color var(--anim-duration-fast) ease;
 }
 
 .template-status-chip[data-clickable="true"] {
@@ -202,14 +210,11 @@
 }
 
 .template-status-chip[data-clickable="true"]:hover {
-	background: var(--background-modifier-hover);
-}
-
-.template-status-color-dot {
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background-color: var(--dot-color);
+	background-color: color-mix(
+		in srgb,
+		var(--template-status-color) 25%,
+		transparent
+	);
 }
 
 .template-status-chip__label {

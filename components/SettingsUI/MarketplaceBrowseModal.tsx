@@ -62,7 +62,7 @@ export const MarketplaceBrowseModal: React.FC<MarketplaceBrowseModalProps> = ({
 			<div className="template-editor-modal__header">
 				<div className="marketplace-header-content">
 					<h2>Template Marketplace</h2>
-					<div style={{ display: "flex", gap: "8px" }}>
+					<div className="marketplace-filters">
 						<SearchFilter
 							value={searchQuery}
 							onFilterChange={setSearchQuery}

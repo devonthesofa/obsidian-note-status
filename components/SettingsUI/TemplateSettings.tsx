@@ -63,6 +63,40 @@ export const TemplateSettings: React.FC<TemplateSettingsProps> = ({
 		setShowEditor(true);
 	}, []);
 
+	const handleDuplicateTemplate = useCallback(
+		(template: StatusTemplate) => {
+			const { templates } = settingsService.settings;
+			let name = `${template.name} (copy)`;
+			for (let n = 2; !isTemplateNameUnique(name, undefined); n++) {
+				name = `${template.name} (copy ${n})`;
+			}
+			let id = `${template.id}-copy`;
+			for (let n = 2; templates.some((t) => t.id === id); n++) {
+				id = `${template.id}-copy-${n}`;
+			}
+			// The copy starts disabled: enabled next to the original, every
+			// status name would be shown twice in the status selector.
+			const copy: StatusTemplate = {
+				...template,
+				id,
+				name,
+				isPredefined: undefined,
+				statuses: template.statuses.map((status) => ({
+					...status,
+					templateId: id,
+				})),
+			};
+			const index = templates.findIndex((t) => t.id === template.id);
+			onChange("templates", [
+				...templates.slice(0, index + 1),
+				copy,
+				...templates.slice(index + 1),
+			]);
+			new Notice(`Created "${name}". Enable it to use its statuses.`);
+		},
+		[onChange],
+	);
+
 	const handleShareTemplate = useCallback((template: StatusTemplate) => {
 		setSharingTemplate(template);
 		setShowShare(true);
@@ -288,6 +322,7 @@ export const TemplateSettings: React.FC<TemplateSettingsProps> = ({
 							).includes(template.id)}
 							onToggle={handleTemplateToggle}
 							onEdit={handleEditTemplate}
+							onDuplicate={handleDuplicateTemplate}
 							onDelete={handleDeleteTemplate}
 							onShare={handleShareTemplate}
 						/>
