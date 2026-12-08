@@ -1,12 +1,24 @@
-import React, { useCallback, useState } from "react";
-import { Modal, Notice, Setting } from "obsidian";
+import React, { useCallback } from "react";
+import { Notice } from "obsidian";
 import { PluginSettings, StatusTemplate } from "@/types/pluginSettings";
 import { BaseNoteStatusService } from "@/core/noteStatusService";
 import settingsService from "@/core/settingsService";
+import {
+	countNotesWithStatus,
+	createIdentifierMapper,
+	createTemplateStatusMatcher,
+	remapSettingsReferences,
+	rewriteStatusValues,
+	TemplateIdentityChange,
+} from "@/core/templateStatusMigration";
 import { TemplateItem } from "./TemplateItem";
-import { TemplateEditorModal } from "./TemplateEditorModal";
+import {
+	TemplateEditorModal,
+	TemplateEditorResult,
+} from "./TemplateEditorModal";
 import { MarketplaceShareModal } from "./MarketplaceShareModal";
 import { MarketplaceBrowseModal } from "./MarketplaceBrowseModal";
+import { askChoice } from "./choiceModal";
 import { ObsidianIcon } from "../atoms/ObsidianIcon";
 import {
 	generateTemplateId,
@@ -22,46 +34,182 @@ interface TemplateSettingsProps {
 	onChange: (key: keyof PluginSettings, value: unknown) => void;
 }
 
+const pluralNotes = (count: number) =>
+	count === 1 ? "1 note" : `${count} notes`;
+
+const notesUse = (count: number) =>
+	count === 1 ? "1 note uses" : `${count} notes use`;
+
+/** "a → b, c → d" for the dialog, and the ID change when there is one. */
+const describeChange = (change: TemplateIdentityChange): string => {
+	const parts = [...change.renamedStatuses].map(
+		([from, to]) => `${from} → ${to}`,
+	);
+	if (change.fromTemplateId !== change.toTemplateId) {
+		parts.push(`ID ${change.fromTemplateId} → ${change.toTemplateId}`);
+	}
+	return parts.join(", ");
+};
+
 export const TemplateSettings: React.FC<TemplateSettingsProps> = ({
 	settings,
 	onChange,
 }) => {
-	const [showEditor, setShowEditor] = useState(false);
-	const [showShare, setShowShare] = useState(false);
-	const [showMarketplace, setShowMarketplace] = useState(false);
-	const [editingTemplate, setEditingTemplate] = useState<
-		StatusTemplate | undefined
-	>();
-	const [sharingTemplate, setSharingTemplate] = useState<
-		StatusTemplate | undefined
-	>();
-
-	const handleTemplateToggle = useCallback(
+	// The modals outlive this render: handlers read the live settings.
+	const setTemplateEnabled = useCallback(
 		(templateId: string, enabled: boolean) => {
-			let newEnabledTemplates = [...(settings.enabledTemplates || [])];
-			if (enabled) {
-				if (!newEnabledTemplates.includes(templateId)) {
-					newEnabledTemplates.push(templateId);
-				}
-			} else {
-				newEnabledTemplates = newEnabledTemplates.filter(
-					(id: string) => id !== templateId,
-				);
-			}
-			onChange("enabledTemplates", newEnabledTemplates);
+			const current = settingsService.settings.enabledTemplates || [];
+			const next = enabled
+				? current.includes(templateId)
+					? current
+					: [...current, templateId]
+				: current.filter((id) => id !== templateId);
+			if (next !== current) onChange("enabledTemplates", next);
 		},
-		[onChange, settings.enabledTemplates],
+		[onChange],
 	);
 
-	const handleCreateTemplate = useCallback(() => {
-		setEditingTemplate(undefined);
-		setShowEditor(true);
-	}, []);
+	const addTemplate = useCallback(
+		(template: StatusTemplate) => {
+			const { templates } = settingsService.settings;
+			const id = templates.some((t) => t.id === template.id)
+				? generateTemplateId(template.name, templates)
+				: template.id;
+			onChange("templates", [
+				...templates,
+				{
+					...template,
+					id,
+					statuses: template.statuses.map((status) => ({
+						...status,
+						templateId: id,
+					})),
+				},
+			]);
+			setTemplateEnabled(id, true);
+		},
+		[onChange, setTemplateEnabled],
+	);
 
-	const handleEditTemplate = useCallback((template: StatusTemplate) => {
-		setEditingTemplate(template);
-		setShowEditor(true);
-	}, []);
+	const handleInstallTemplate = useCallback(
+		(template: StatusTemplate): boolean => {
+			if (!isTemplateNameUnique(template.name, undefined)) {
+				new Notice(
+					`A template with the name "${template.name}" is already installed.`,
+				);
+				return false;
+			}
+			addTemplate(template);
+			return true;
+		},
+		[addTemplate],
+	);
+
+	const saveEditedTemplate = useCallback(
+		async (
+			original: StatusTemplate,
+			{
+				template,
+				renamedStatuses,
+				removedStatuses,
+			}: TemplateEditorResult,
+		): Promise<boolean> => {
+			const change: TemplateIdentityChange = {
+				fromTemplateId: original.id,
+				toTemplateId: template.id,
+				renamedStatuses,
+			};
+			const changesIdentity =
+				change.fromTemplateId !== change.toTemplateId ||
+				renamedStatuses.size > 0;
+			// Built before saving: they read how values resolve today.
+			const mapper = changesIdentity
+				? createIdentifierMapper(change)
+				: null;
+			const changedNotes = mapper
+				? countNotesWithStatus((value) => mapper(value) !== value)
+				: 0;
+			const removedNotes = removedStatuses.size
+				? countNotesWithStatus(
+						createTemplateStatusMatcher(
+							original.id,
+							removedStatuses,
+						),
+					)
+				: 0;
+
+			let updateNotes = false;
+			if (changedNotes || removedNotes) {
+				const message: string[] = [];
+				if (changedNotes) {
+					message.push(
+						`${notesUse(changedNotes)} statuses that change (${describeChange(change)}). Update them so they keep their status?`,
+					);
+				}
+				if (removedNotes) {
+					message.push(
+						`${notesUse(removedNotes)} statuses you removed (${[...removedStatuses].join(", ")}). They keep the value, which will show as an unknown status.`,
+					);
+				}
+				const choice = await askChoice(BaseNoteStatusService.app, {
+					title: "Save template?",
+					message,
+					cancelLabel: "Back to editing",
+					choices: changedNotes
+						? [
+								{ id: "save", label: "Save without updating" },
+								{
+									id: "update",
+									label: `Save and update ${pluralNotes(changedNotes)}`,
+									variant: "cta",
+								},
+							]
+						: [{ id: "save", label: "Save", variant: "cta" }],
+				});
+				if (!choice) return false;
+				updateNotes = choice === "update";
+			}
+
+			const { templates } = settingsService.settings;
+			onChange(
+				"templates",
+				templates.map((t) => (t.id === original.id ? template : t)),
+			);
+			// Settings that point to the old names would stop matching
+			// anything, so they follow the template in every case.
+			if (mapper) {
+				const references = remapSettingsReferences(
+					settingsService.settings,
+					change,
+					mapper,
+				);
+				(Object.keys(references) as (keyof PluginSettings)[]).forEach(
+					(key) => onChange(key, references[key]),
+				);
+			}
+
+			if (updateNotes && mapper) {
+				const updated = await rewriteStatusValues(mapper);
+				new Notice(`Updated the status of ${pluralNotes(updated)}.`);
+			}
+			return true;
+		},
+		[onChange],
+	);
+
+	const openEditor = useCallback(
+		(original?: StatusTemplate) => {
+			new TemplateEditorModal(BaseNoteStatusService.app, {
+				template: original,
+				onSave: async (result) => {
+					if (original) return saveEditedTemplate(original, result);
+					addTemplate(result.template);
+					return true;
+				},
+			}).open();
+		},
+		[addTemplate, saveEditedTemplate],
+	);
 
 	const handleDuplicateTemplate = useCallback(
 		(template: StatusTemplate) => {
@@ -97,193 +245,46 @@ export const TemplateSettings: React.FC<TemplateSettingsProps> = ({
 		[onChange],
 	);
 
-	const handleShareTemplate = useCallback((template: StatusTemplate) => {
-		setSharingTemplate(template);
-		setShowShare(true);
-	}, []);
-
-	const handleInstallTemplate = useCallback(
-		(template: StatusTemplate) => {
-			if (!isTemplateNameUnique(template.name, undefined)) {
-				new Notice(
-					`A template with the name "${template.name}" is already installed.`,
-				);
-				return;
-			}
-
-			// Try to use the original ID if it's unique, otherwise generate a new one
-			const isIdUnique = !settings.templates.some(
-				(t) => t.id === template.id,
-			);
-			const newId = isIdUnique
-				? template.id
-				: generateTemplateId(template.name, settings.templates);
-
-			const installedTemplate: StatusTemplate = {
-				...template,
-				id: newId,
-				statuses: template.statuses.map((s) => ({
-					...s,
-					templateId: newId,
-				})),
-			};
-
-			onChange("templates", [...settings.templates, installedTemplate]);
-			handleTemplateToggle(newId, true);
-		},
-		[settings.templates, onChange, handleTemplateToggle],
-	);
-
-	const handleSaveTemplate = useCallback(
-		(template: StatusTemplate) => {
-			// Validate name uniqueness
-			if (!isTemplateNameUnique(template.name, editingTemplate?.id)) {
-				new Notice(
-					"A template with this name already exists. Please choose a different name.",
-				);
-				return;
-			}
-
-			let finalTemplate = template;
-
-			if (editingTemplate) {
-				// Update existing template - keep same ID
-				finalTemplate = { ...template, id: editingTemplate.id };
-				const updatedTemplates = settings.templates.map((t) =>
-					t.id === editingTemplate.id ? finalTemplate : t,
-				);
-				onChange("templates", updatedTemplates);
-			} else {
-				// Add new template
-				// Try to use the original ID if it's unique, otherwise generate a new one
-				const isIdUnique =
-					template.id &&
-					!settings.templates.some((t) => t.id === template.id);
-
-				const uniqueId = isIdUnique
-					? template.id
-					: generateTemplateId(template.name, settings.templates);
-
-				finalTemplate = { ...template, id: uniqueId };
-
-				// Update statuses with the final template ID
-				finalTemplate.statuses = finalTemplate.statuses.map(
-					(status) => ({
-						...status,
-						templateId: uniqueId,
-					}),
-				);
-
-				onChange("templates", [...settings.templates, finalTemplate]);
-				// Auto-enable new templates
-				handleTemplateToggle(uniqueId, true);
-			}
-
-			setShowEditor(false);
-			setEditingTemplate(undefined);
-		},
-		[editingTemplate, settings, onChange, handleTemplateToggle],
-	);
-
 	const handleDeleteTemplate = useCallback(
 		(templateId: string) => {
-			const modal = new Modal(BaseNoteStatusService.app);
-			modal.titleEl.setText("Delete template?");
-			modal.contentEl.createEl("p", {
-				text: "This permanently removes the template from Note Status.",
-			});
-			new Setting(modal.contentEl)
-				.addButton((button) =>
-					button.setButtonText("Cancel").onClick(() => modal.close()),
-				)
-				.addButton((button) =>
-					button
-						.setButtonText("Delete")
-						.setClass("mod-warning")
-						.onClick(() => {
-							const { templates, enabledTemplates } =
-								settingsService.settings;
-							onChange(
-								"templates",
-								templates.filter(
-									(item) => item.id !== templateId,
-								),
-							);
-							onChange(
-								"enabledTemplates",
-								enabledTemplates.filter(
-									(id) => id !== templateId,
-								),
-							);
-							modal.close();
-						}),
-				);
-			modal.open();
+			const template = settingsService.settings.templates.find(
+				(t) => t.id === templateId,
+			);
+			if (!template) return;
+			const usedBy = countNotesWithStatus(
+				createTemplateStatusMatcher(templateId),
+			);
+			askChoice(BaseNoteStatusService.app, {
+				title: `Delete "${template.name}"?`,
+				message: [
+					"This removes the template and its statuses from Note Status.",
+					...(usedBy
+						? [
+								`${notesUse(usedBy)} its statuses. They keep the value, which will show as an unknown status.`,
+							]
+						: []),
+				],
+				choices: [
+					{ id: "delete", label: "Delete", variant: "warning" },
+				],
+			})
+				.then((choice) => {
+					if (choice !== "delete") return;
+					const { templates, enabledTemplates } =
+						settingsService.settings;
+					onChange(
+						"templates",
+						templates.filter((item) => item.id !== templateId),
+					);
+					onChange(
+						"enabledTemplates",
+						enabledTemplates.filter((id) => id !== templateId),
+					);
+				})
+				.catch(console.error);
 		},
 		[onChange],
 	);
-
-	const handleCancelEditor = useCallback(() => {
-		setShowEditor(false);
-		setEditingTemplate(undefined);
-	}, []);
-
-	const handleCancelShare = useCallback(() => {
-		setShowShare(false);
-		setSharingTemplate(undefined);
-	}, []);
-
-	const handleOpenMarketplace = useCallback(() => {
-		setShowMarketplace(true);
-	}, []);
-
-	const handleCloseMarketplace = useCallback(() => {
-		setShowMarketplace(false);
-	}, []);
-
-	if (showEditor) {
-		return (
-			<div>
-				<h3 {...settingAnchorProps("templates")}>
-					{SEARCHABLE_SETTINGS.templates.name}
-				</h3>
-				<TemplateEditorModal
-					template={editingTemplate}
-					onSave={handleSaveTemplate}
-					onCancel={handleCancelEditor}
-				/>
-			</div>
-		);
-	}
-
-	if (showShare && sharingTemplate) {
-		return (
-			<div>
-				<h3 {...settingAnchorProps("templates")}>
-					{SEARCHABLE_SETTINGS.templates.name}
-				</h3>
-				<MarketplaceShareModal
-					template={sharingTemplate}
-					onClose={handleCancelShare}
-				/>
-			</div>
-		);
-	}
-
-	if (showMarketplace) {
-		return (
-			<div>
-				<h3 {...settingAnchorProps("templates")}>
-					{SEARCHABLE_SETTINGS.templates.name}
-				</h3>
-				<MarketplaceBrowseModal
-					installedTemplates={settings.templates}
-					onInstall={handleInstallTemplate}
-					onClose={handleCloseMarketplace}
-				/>
-			</div>
-		);
-	}
 
 	return (
 		<div>
@@ -295,19 +296,23 @@ export const TemplateSettings: React.FC<TemplateSettingsProps> = ({
 				your own custom templates.
 			</p>
 
-			{/* Custom Templates Section */}
 			<div className="template-section">
 				<div className="template-settings-actions">
 					<button
 						className="mod-cta marketplace-browse-btn"
-						onClick={handleOpenMarketplace}
+						onClick={() =>
+							new MarketplaceBrowseModal(
+								BaseNoteStatusService.app,
+								handleInstallTemplate,
+							).open()
+						}
 					>
 						<ObsidianIcon name="globe" size={16} />
 						Browse Marketplace
 					</button>
 					<button
 						className="template-create-btn"
-						onClick={handleCreateTemplate}
+						onClick={() => openEditor()}
 					>
 						+ Create Template
 					</button>
@@ -320,11 +325,16 @@ export const TemplateSettings: React.FC<TemplateSettingsProps> = ({
 							isEnabled={(
 								settings.enabledTemplates || []
 							).includes(template.id)}
-							onToggle={handleTemplateToggle}
-							onEdit={handleEditTemplate}
+							onToggle={setTemplateEnabled}
+							onEdit={openEditor}
 							onDuplicate={handleDuplicateTemplate}
 							onDelete={handleDeleteTemplate}
-							onShare={handleShareTemplate}
+							onShare={(item) =>
+								new MarketplaceShareModal(
+									BaseNoteStatusService.app,
+									item,
+								).open()
+							}
 						/>
 					))}
 				</div>
