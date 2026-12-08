@@ -1,9 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+	MutableRefObject,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { NoteStatus, StatusSelection } from "@/types/noteStatus";
 import { BaseNoteStatusService } from "@/core/noteStatusService";
 import { SearchFilter } from "../atoms/SearchFilter";
 import { StatusSelector } from "../atoms/StatusSelector";
-import { SettingItem } from "../SettingsUI/SettingItem";
 import { CurrentStatusChips } from "./CurrentStatusChips";
 import { useKeyboardNavigation } from "./useKeyboardNavigation";
 import { StatusTemplate } from "@/types/pluginSettings";
@@ -16,12 +21,23 @@ export interface Props {
 	iconFrameMode: "always" | "never";
 	iconColorMode: "status" | "theme";
 	activeStatus?: NoteStatus;
+	/** Set to a handler that returns true when it used the Escape key. */
+	escapeHandlerRef?: MutableRefObject<(() => boolean) | null>;
 	onSelectedState: (
 		frontmatterTagName: string,
 		status: NoteStatus,
 		action: "select" | "unselected",
 	) => void;
 }
+
+const TEMPLATE_ALL_VIEW = "__all__";
+const TEMPLATE_CUSTOM_VIEW = "__custom__";
+
+type TemplateViewOption = {
+	id: string;
+	label: string;
+	statuses: NoteStatus[];
+};
 
 export const StatusSelectorGroup: React.FC<Props> = ({
 	selection,
@@ -31,11 +47,9 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 	iconFrameMode,
 	iconColorMode,
 	activeStatus,
+	escapeHandlerRef,
 	onSelectedState,
 }) => {
-	const TEMPLATE_ALL_VIEW = "__all__";
-	const TEMPLATE_CUSTOM_VIEW = "__custom__";
-
 	const handleRemoveStatus = useCallback(
 		(status: NoteStatus) => {
 			onSelectedState(frontmatterTagName, status, "unselected");
@@ -80,11 +94,11 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 		],
 	);
 
-	type TemplateViewOption = {
-		id: string;
-		label: string;
-		statuses: NoteStatus[];
-	};
+	const templateNames = useMemo(
+		() =>
+			new Map(templates.map((template) => [template.id, template.name])),
+		[templates],
+	);
 
 	const templateViewOptions = useMemo<TemplateViewOption[]>(() => {
 		const statusesByTemplate = new Map<string, NoteStatus[]>();
@@ -100,11 +114,6 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 			}
 		});
 
-		const templateOrder = templates.map((template) => template.id);
-		const templateNameMap = new Map(
-			templates.map((template) => [template.id, template.name]),
-		);
-
 		const views: TemplateViewOption[] = [
 			{
 				id: TEMPLATE_ALL_VIEW,
@@ -113,24 +122,17 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 			},
 		];
 
-		templateOrder.forEach((templateId) => {
+		// Settings order first, then any template missing from the settings.
+		const templateIds = [
+			...templates.map((template) => template.id),
+			...statusesByTemplate.keys(),
+		];
+		new Set(templateIds).forEach((templateId) => {
 			const statuses = statusesByTemplate.get(templateId);
 			if (statuses?.length) {
 				views.push({
 					id: templateId,
-					label: templateNameMap.get(templateId) ?? templateId,
-					statuses,
-				});
-				statusesByTemplate.delete(templateId);
-			}
-		});
-
-		// Include any template-defined statuses that aren't present in the settings order
-		statusesByTemplate.forEach((statuses, templateId) => {
-			if (statuses.length) {
-				views.push({
-					id: templateId,
-					label: templateNameMap.get(templateId) ?? templateId,
+					label: templateNames.get(templateId) ?? templateId,
 					statuses,
 				});
 			}
@@ -145,10 +147,10 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 		}
 
 		return views;
-	}, [availableStatuses, templates]);
+	}, [availableStatuses, templates, templateNames]);
 
 	const [selectedTemplateId, setSelectedTemplateId] = useState<string>(() => {
-		if (activeStatus && activeStatus.templateId) {
+		if (activeStatus?.templateId) {
 			return activeStatus.templateId;
 		}
 		const knownStatuses = selection.entries
@@ -156,10 +158,7 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 			.map((entry) => entry.status);
 		if (knownStatuses.length > 0) {
 			const statusWithTemplate = knownStatuses.find((s) => s.templateId);
-			if (statusWithTemplate) {
-				return statusWithTemplate.templateId as string;
-			}
-			return TEMPLATE_CUSTOM_VIEW;
+			return statusWithTemplate?.templateId ?? TEMPLATE_CUSTOM_VIEW;
 		}
 		return TEMPLATE_ALL_VIEW;
 	});
@@ -178,29 +177,64 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 			(option) => option.id === selectedTemplateId,
 		) ?? templateViewOptions[0];
 
-	const statusesForView = activeTemplate?.statuses ?? [];
+	// A search looks through every status, whatever the template tab.
+	const [searchFilter, setSearchFilter] = useState("");
+	const shownStatuses = useMemo(() => {
+		const term = searchFilter.trim().toLowerCase();
+		if (!term) return activeTemplate?.statuses ?? [];
+		return availableStatuses.filter((status) =>
+			[
+				status.name,
+				status.description,
+				status.templateId,
+				status.templateId && templateNames.get(status.templateId),
+			].some((text) => text && text.toLowerCase().includes(term)),
+		);
+	}, [searchFilter, activeTemplate, availableStatuses, templateNames]);
 
-	const {
-		focusedIndex,
-		searchFilter,
-		filteredStatuses,
-		containerRef,
-		searchRef,
-		handleKeyDown,
-		setSearchFilter,
-	} = useKeyboardNavigation({
-		availableStatuses: statusesForView,
-		onToggleStatus: handleToggleStatus,
-	});
+	// The template is only named where two shown statuses share a name.
+	const getTemplateLabel = useMemo(() => {
+		const nameCounts = new Map<string, number>();
+		shownStatuses.forEach((status) =>
+			nameCounts.set(status.name, (nameCounts.get(status.name) ?? 0) + 1),
+		);
+		return (status: NoteStatus) =>
+			status.templateId && (nameCounts.get(status.name) ?? 0) > 1
+				? (templateNames.get(status.templateId) ?? status.templateId)
+				: undefined;
+	}, [shownStatuses, templateNames]);
+
+	const { focusedIndex, searchRef, handleKeyDown, handleEscape } =
+		useKeyboardNavigation({
+			statuses: shownStatuses,
+			onToggleStatus: handleToggleStatus,
+			searchFilter,
+			setSearchFilter,
+		});
+
+	useEffect(() => {
+		if (!escapeHandlerRef) return;
+		escapeHandlerRef.current = handleEscape;
+		return () => {
+			escapeHandlerRef.current = null;
+		};
+	}, [escapeHandlerRef, handleEscape]);
 
 	return (
-		<div
-			ref={containerRef}
-			tabIndex={0}
-			onKeyDown={handleKeyDown}
-			className="status-selector-group"
-		>
-			{templateViewOptions.length > 1 && (
+		<div className="status-selector-group" onKeyDown={handleKeyDown}>
+			<CurrentStatusChips
+				selection={selection}
+				onRemoveStatus={handleRemoveStatus}
+			/>
+
+			<SearchFilter
+				ref={searchRef}
+				value={searchFilter}
+				onFilterChange={setSearchFilter}
+				placeholder="Search all statuses..."
+			/>
+
+			{!searchFilter && templateViewOptions.length > 1 && (
 				<div
 					className="note-status-template-tabs"
 					role="tablist"
@@ -225,36 +259,24 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 				</div>
 			)}
 
-			<SearchFilter
-				ref={searchRef}
-				value={searchFilter}
-				onFilterChange={setSearchFilter}
-			/>
-
-			<SettingItem name="Current statuses" vertical>
-				{filteredStatuses.length === 0 ? (
-					<div className="status-selector-empty">
-						{searchFilter
-							? `No statuses match "${searchFilter}"`
-							: "No statuses found"}
-					</div>
-				) : (
-					<StatusSelector
-						availableStatuses={filteredStatuses}
-						totalFiles={selection.fileCount}
-						getFileCount={getFileCount}
-						focusedIndex={focusedIndex}
-						iconFrameMode={iconFrameMode}
-						iconColorMode={iconColorMode}
-						onToggleStatus={handleToggleStatus}
-					/>
-				)}
-			</SettingItem>
-
-			<CurrentStatusChips
-				selection={selection}
-				onRemoveStatus={handleRemoveStatus}
-			/>
+			{shownStatuses.length === 0 ? (
+				<div className="status-selector-empty">
+					{searchFilter
+						? `No statuses match "${searchFilter}"`
+						: "No statuses found"}
+				</div>
+			) : (
+				<StatusSelector
+					availableStatuses={shownStatuses}
+					totalFiles={selection.fileCount}
+					getFileCount={getFileCount}
+					getTemplateLabel={getTemplateLabel}
+					focusedIndex={focusedIndex}
+					iconFrameMode={iconFrameMode}
+					iconColorMode={iconColorMode}
+					onToggleStatus={handleToggleStatus}
+				/>
+			)}
 		</div>
 	);
 };

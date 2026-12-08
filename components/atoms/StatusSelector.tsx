@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import React, { memo, useEffect, useRef } from "react";
 import { NoteStatus } from "@/types/noteStatus";
 import { SelectableListItem } from "./SelectableListItem";
 import { getStatusTooltip } from "@/utils/statusUtils";
@@ -10,6 +10,8 @@ interface StatusOptionProps {
 	/** How many of the notes have it, and how many there are. */
 	fileCount: number;
 	totalFiles: number;
+	/** Shown after the name when another shown status has the same name. */
+	templateLabel?: string;
 	isFocused: boolean;
 	onSelect: () => void;
 	iconFrameMode: "always" | "never";
@@ -21,14 +23,12 @@ export const StatusModalOption: React.FC<StatusOptionProps> = memo(
 		status,
 		fileCount,
 		totalFiles,
+		templateLabel,
 		isFocused,
 		onSelect,
 		iconFrameMode,
 		iconColorMode,
 	}) => {
-		const displayName = status.templateId
-			? `${status.name} (${status.templateId})`
-			: status.name;
 		const isPartial = fileCount > 0 && fileCount < totalFiles;
 
 		return (
@@ -62,7 +62,12 @@ export const StatusModalOption: React.FC<StatusOptionProps> = memo(
 			>
 				<div className="note-status-option__text">
 					<span className="note-status-option__name">
-						{displayName}
+						{status.name}
+						{templateLabel && (
+							<span className="note-status-option__template">
+								{templateLabel}
+							</span>
+						)}
 					</span>
 					{status.description && (
 						<span className="note-status-option__description">
@@ -88,6 +93,7 @@ export interface Props {
 	/** How many notes are being changed, and how many have each status. */
 	totalFiles: number;
 	getFileCount: (status: NoteStatus) => number;
+	getTemplateLabel?: (status: NoteStatus) => string | undefined;
 	focusedIndex?: number;
 	/** Adds the status to every note, or removes it when all have it. */
 	onToggleStatus: (status: NoteStatus) => void;
@@ -99,19 +105,31 @@ export const StatusSelector: React.FC<Props> = ({
 	availableStatuses,
 	totalFiles,
 	getFileCount,
+	getTemplateLabel,
 	focusedIndex = -1,
 	onToggleStatus,
 	iconFrameMode = "never",
 	iconColorMode = "status",
 }) => {
+	const listRef = useRef<HTMLDivElement>(null);
+
+	// Keep the status chosen with the arrow keys in view.
+	useEffect(() => {
+		if (focusedIndex < 0) return;
+		listRef.current?.children[focusedIndex]?.scrollIntoView({
+			block: "nearest",
+		});
+	}, [focusedIndex]);
+
 	return (
-		<div className="note-status-options" role="listbox">
+		<div className="note-status-options" role="listbox" ref={listRef}>
 			{availableStatuses.map((status, index) => (
 				<StatusModalOption
 					key={`${status.templateId || "custom"}:${status.name}:${status.description}:${status.color}:${status.icon}:${status.lucideIcon ?? ""}`}
 					status={status}
 					fileCount={getFileCount(status)}
 					totalFiles={totalFiles}
+					templateLabel={getTemplateLabel?.(status)}
 					isFocused={index === focusedIndex}
 					onSelect={() => onToggleStatus(status)}
 					iconFrameMode={iconFrameMode}

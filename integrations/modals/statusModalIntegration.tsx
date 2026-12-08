@@ -1,4 +1,4 @@
-import { App, Modal, Notice } from "obsidian";
+import { App, KeymapEventHandler, Modal, Notice } from "obsidian";
 import { createRoot, Root } from "react-dom/client";
 import {
 	ChangeStatusModal,
@@ -19,6 +19,10 @@ export class StatusModalIntegration extends Modal {
 	private static instance: StatusModalIntegration | null = null;
 	private selectorService: SelectorService;
 	private activeStatus?: NoteStatus;
+	/** Lets the selector use Escape (to clear its search) before the modal. */
+	private escapeHandlerRef: { current: (() => boolean) | null } = {
+		current: null,
+	};
 
 	constructor(app: App) {
 		super(app);
@@ -61,14 +65,8 @@ export class StatusModalIntegration extends Modal {
 				frontmatterTagName,
 				status,
 			);
-		if (removed) {
-			new Notice(
-				`Status ${status.name} removed successfully from the note`,
-			);
-		} else {
-			new Notice(
-				`Something went wrong removing the status ${status.name} from the note`,
-			);
+		if (!removed) {
+			new Notice(`Could not remove the status "${status.name}".`);
 		}
 	};
 	private onSelectStatus: Props["onSelectStatus"] = async (
@@ -86,17 +84,43 @@ export class StatusModalIntegration extends Modal {
 			frontmatterTagName,
 			scopedIdentifier,
 		);
-		if (added) {
-			new Notice(`Status ${status.name} added successfully to the note`);
-		} else {
-			new Notice(
-				`Something went wrong adding the status ${status.name} to the note`,
-			);
+		if (!added) {
+			new Notice(`Could not add the status "${status.name}".`);
+			return;
+		}
+		// With one status per note, picking it is all there is to do.
+		if (!settingsService.settings.useMultipleStatuses) {
+			this.close();
 		}
 	};
 
 	onOpen() {
+		this.modalEl.addClass("note-status-change-modal");
+		this.replaceEscapeHandler();
 		this.render();
+	}
+
+	private replaceEscapeHandler() {
+		const { keys } = this.scope as unknown as {
+			keys: (KeymapEventHandler & { key: string | null })[];
+		};
+		keys.filter((handler) => handler.key === "Escape").forEach((handler) =>
+			this.scope.unregister(handler),
+		);
+		this.scope.register([], "Escape", () => {
+			if (!this.escapeHandlerRef.current?.()) {
+				this.close();
+			}
+			return false;
+		});
+	}
+
+	private updateTitle(fileCount: number) {
+		this.setTitle(
+			fileCount === 1
+				? "Change note status"
+				: `Change status of ${fileCount} notes`,
+		);
 	}
 
 	private render() {
@@ -106,10 +130,13 @@ export class StatusModalIntegration extends Modal {
 			this.root = createRoot(contentEl);
 		}
 
+		const selection = this.selectorService.noteStatusService.getSelection();
+		this.updateTitle(selection.fileCount);
+
 		this.root.render(
 			<ChangeStatusModal
 				availableStatuses={NoteStatusService.getAllAvailableStatuses()}
-				selection={this.selectorService.noteStatusService.getSelection()}
+				selection={selection}
 				frontmatterTagName={settingsService.settings.tagPrefix}
 				templates={settingsService.settings.templates}
 				iconFrameMode={
@@ -120,6 +147,7 @@ export class StatusModalIntegration extends Modal {
 					"status"
 				}
 				activeStatus={this.activeStatus}
+				escapeHandlerRef={this.escapeHandlerRef}
 				onRemoveStatus={this.onRemoveStatus}
 				onSelectStatus={this.onSelectStatus}
 			/>,

@@ -110,6 +110,13 @@ export const StatusDisplay: FC<StatusDisplayProps> = memo(
 			return (
 				<div
 					className={chipClassName}
+					style={
+						status.color
+							? ({
+									"--note-status-chip-color": status.color,
+								} as CSSProperties)
+							: undefined
+					}
 					title={title ?? getStatusTooltip(status)}
 					data-clickable={!!onClick}
 					onClick={handleClick}
