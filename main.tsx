@@ -258,22 +258,27 @@ export default class NoteStatusPlugin extends Plugin {
 			"main-status-popup-setting-subscriptor",
 		);
 
-		this.registerEvent(
-			this.app.vault.on("create", (file) => {
-				if (
-					file instanceof TFile &&
-					file.extension === "md" &&
-					settingsService.settings.defaultStatusForNewNotes
-				) {
-					// Wait a bit to ensure metadata is processed or templates are applied
-					const timer = window.setTimeout(() => {
-						this.pendingDefaultStatusTimers.delete(timer);
-						this.applyDefaultStatus(file).catch(console.error);
-					}, 500);
-					this.pendingDefaultStatusTimers.add(timer);
-				}
-			}),
-		);
+		// Obsidian also fires "create" for every existing file while it loads
+		// the vault: register after the layout is ready so only new notes get
+		// the default status.
+		this.app.workspace.onLayoutReady(() => {
+			this.registerEvent(
+				this.app.vault.on("create", (file) => {
+					if (
+						file instanceof TFile &&
+						file.extension === "md" &&
+						settingsService.settings.defaultStatusForNewNotes
+					) {
+						// Wait a bit to ensure metadata is processed or templates are applied
+						const timer = window.setTimeout(() => {
+							this.pendingDefaultStatusTimers.delete(timer);
+							this.applyDefaultStatus(file).catch(console.error);
+						}, 500);
+						this.pendingDefaultStatusTimers.add(timer);
+					}
+				}),
+			);
+		});
 
 		this.registerEvent(
 			this.app.vault.on("rename", (file) => {
@@ -304,13 +309,13 @@ export default class NoteStatusPlugin extends Plugin {
 		}
 
 		const service = new NoteStatusService(file);
-		service.populateStatuses();
-		const hasStatuses = Object.values(service.getStatusesByAllKeys()).some(
-			(statuses) => statuses.length > 0,
-		);
-		if (!hasStatuses) {
-			await service.addStatus(tagPrefix, defaultStatusForNewNotes);
+		// A note created with any status value, such as one from a template that
+		// is not a configured status, keeps it as it is.
+		if (service.hasStatusValues()) {
+			return;
 		}
+		service.populateStatuses();
+		await service.addStatus(tagPrefix, defaultStatusForNewNotes);
 	}
 
 	async loadPluginSettings() {

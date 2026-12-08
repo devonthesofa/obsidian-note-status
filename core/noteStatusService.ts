@@ -283,6 +283,14 @@ export class NoteStatusService extends BaseNoteStatusService {
 		return a.every((value, index) => value === b[index]);
 	}
 
+	/**
+	 * Whether any status key of the note holds a value, including values that
+	 * are not configured statuses.
+	 */
+	public hasStatusValues(): boolean {
+		return this.collectIdentifiersForFile().length > 0;
+	}
+
 	public populateStatuses(): void {
 		const defaultKey = settingsService.settings.tagPrefix;
 		this.statuses = { [defaultKey]: [] };
