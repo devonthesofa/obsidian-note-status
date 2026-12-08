@@ -80,6 +80,8 @@ export class BasesIntegration {
 	private pendingFrames = new Map<HTMLElement, number>();
 	/** Lines that already listen to scroll and wheel events. */
 	private scrollingLines = new WeakSet<HTMLElement>();
+	/** Closes the listeners of the popup opened from a card counter. */
+	private popupListeners: AbortController | null = null;
 
 	private readonly SETTINGS_SUBSCRIPTION_ID = "bases-integration-settings";
 
@@ -92,6 +94,11 @@ export class BasesIntegration {
 		this.plugin.registerEvent(
 			this.plugin.app.workspace.on("layout-change", () =>
 				this.observeBasesViews(),
+			),
+		);
+		this.plugin.registerEvent(
+			this.plugin.app.workspace.on("active-leaf-change", () =>
+				this.closeStatusesPopup(),
 			),
 		);
 
@@ -366,11 +373,12 @@ export class BasesIntegration {
 		}
 		if (!counter) {
 			counter = list.createSpan({ cls: MORE_CLASS });
-			counter.addEventListener("mouseenter", () =>
-				this.openStatusesPopup(property, list),
+			const counterEl = counter;
+			counterEl.addEventListener("mouseenter", () =>
+				this.openStatusesPopup(property, list, counterEl),
 			);
-			counter.addEventListener("mouseleave", () =>
-				StatusesInfoPopup.close(),
+			counterEl.addEventListener("mouseleave", () =>
+				this.closeStatusesPopup(),
 			);
 		}
 
@@ -392,7 +400,11 @@ export class BasesIntegration {
 		}
 	}
 
-	private openStatusesPopup(property: HTMLElement, list: HTMLElement): void {
+	private openStatusesPopup(
+		property: HTMLElement,
+		list: HTMLElement,
+		counter: HTMLElement,
+	): void {
 		const key = property
 			.getAttribute(PROPERTY_ATTR)
 			?.slice(NOTE_PROPERTY_PREFIX.length);
@@ -415,6 +427,29 @@ export class BasesIntegration {
 			statuses: { [key]: statuses },
 			defaultTagName: settingsService.settings.tagPrefix,
 		});
+
+		// Clicking the card opens the note and hides the view, so the counter
+		// never receives mouseleave: also close on any click or scroll.
+		this.popupListeners?.abort();
+		this.popupListeners = new AbortController();
+		const options = {
+			capture: true,
+			passive: true,
+			signal: this.popupListeners.signal,
+		};
+		const close = () => this.closeStatusesPopup();
+		counter.win.addEventListener("pointerdown", close, options);
+		counter.win.addEventListener("wheel", close, options);
+	}
+
+	/** Closes the popup only if a card counter opened it. */
+	private closeStatusesPopup(): void {
+		if (!this.popupListeners) {
+			return;
+		}
+		this.popupListeners.abort();
+		this.popupListeners = null;
+		StatusesInfoPopup.close();
 	}
 
 	private clearCardOverflow(property: HTMLElement): void {
@@ -559,7 +594,7 @@ export class BasesIntegration {
 	}
 
 	private clearContainer(container: HTMLElement): void {
-		StatusesInfoPopup.close();
+		this.closeStatusesPopup();
 		container
 			.querySelectorAll<HTMLElement>(`.${CARD_PROPERTY_CLASS}`)
 			.forEach((property) => this.clearCardOverflow(property));
