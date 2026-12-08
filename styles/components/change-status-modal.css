@@ -60,3 +60,44 @@
 		0 1px 3px rgba(0, 0, 0, 0.1),
 		0 0 0 2px var(--interactive-accent) inset;
 }
+
+/* Several notes: how many have a status that not all of them have */
+.note-status-option .selectable-list-item-content {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-3);
+}
+
+.note-status-option__count,
+.note-status-chip__count {
+	flex-shrink: 0;
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+}
+
+.note-status-option__count {
+	align-self: center;
+	margin-inline-start: auto;
+	padding: 0 var(--size-2-2);
+	border-radius: var(--radius-s);
+	background-color: var(--background-modifier-hover);
+	color: var(--text-muted);
+}
+
+.selectable-list-item[data-partial="true"] .selectable-list-item-check {
+	color: var(--text-muted);
+}
+
+.note-status-chip--partial {
+	opacity: 0.75;
+}
+
+.note-status-chip__count {
+	opacity: 0.85;
+}
+
+/* A stored value that is not a configured status */
+.note-status-chip--unknown {
+	background: var(--background-modifier-border);
+	color: var(--text-muted);
+}

@@ -1,6 +1,6 @@
 import React from "react";
 import { Notice } from "obsidian";
-import { GroupedStatuses, NoteStatus } from "@/types/noteStatus";
+import { NoteStatus, StatusSelection } from "@/types/noteStatus";
 import {
 	StatusSelectorGroup,
 	Props as StatusSelectorGroupProps,
@@ -8,8 +8,10 @@ import {
 import { StatusTemplate } from "@/types/pluginSettings";
 
 export interface Props {
-	currentStatuses: GroupedStatuses;
-	filesQuantity: number;
+	/** The statuses of the notes, from every status key. */
+	selection: StatusSelection;
+	/** The key new statuses are written to, unless a mapping says otherwise. */
+	frontmatterTagName: string;
 	availableStatuses: NoteStatus[];
 	templates: StatusTemplate[];
 	iconFrameMode?: "always" | "never";
@@ -26,8 +28,8 @@ export interface Props {
 }
 
 export const ChangeStatusModal: React.FC<Props> = ({
-	currentStatuses: initialStatuses,
-	filesQuantity,
+	selection,
+	frontmatterTagName,
 	availableStatuses,
 	templates,
 	iconFrameMode = "never",
@@ -36,8 +38,6 @@ export const ChangeStatusModal: React.FC<Props> = ({
 	onRemoveStatus,
 	onSelectStatus,
 }) => {
-	const currentStatuses = Object.entries(initialStatuses);
-
 	const handleSelectedState: StatusSelectorGroupProps["onSelectedState"] = (
 		frontmatterTagName,
 		status,
@@ -53,23 +53,20 @@ export const ChangeStatusModal: React.FC<Props> = ({
 	return (
 		<>
 			<h1>
-				Change note status ({filesQuantity} file
-				{filesQuantity !== 1 ? "s" : ""})
+				Change note status ({selection.fileCount} file
+				{selection.fileCount !== 1 ? "s" : ""})
 			</h1>
 
-			{currentStatuses.map(([frontmatterTagName, statusList]) => (
-				<StatusSelectorGroup
-					key={frontmatterTagName}
-					frontmatterTagName={frontmatterTagName}
-					availableStatuses={availableStatuses}
-					currentStatuses={statusList}
-					templates={templates}
-					iconFrameMode={iconFrameMode}
-					iconColorMode={iconColorMode}
-					activeStatus={activeStatus}
-					onSelectedState={handleSelectedState}
-				/>
-			))}
+			<StatusSelectorGroup
+				frontmatterTagName={frontmatterTagName}
+				availableStatuses={availableStatuses}
+				selection={selection}
+				templates={templates}
+				iconFrameMode={iconFrameMode}
+				iconColorMode={iconColorMode}
+				activeStatus={activeStatus}
+				onSelectedState={handleSelectedState}
+			/>
 		</>
 	);
 };

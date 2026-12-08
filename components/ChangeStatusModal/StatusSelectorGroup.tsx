@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { NoteStatus } from "@/types/noteStatus";
+import { NoteStatus, StatusSelection } from "@/types/noteStatus";
+import { BaseNoteStatusService } from "@/core/noteStatusService";
 import { SearchFilter } from "../atoms/SearchFilter";
 import { StatusSelector } from "../atoms/StatusSelector";
 import { SettingItem } from "../SettingsUI/SettingItem";
@@ -9,7 +10,7 @@ import { StatusTemplate } from "@/types/pluginSettings";
 
 export interface Props {
 	frontmatterTagName: string;
-	currentStatuses: NoteStatus[];
+	selection: StatusSelection;
 	availableStatuses: NoteStatus[];
 	templates: StatusTemplate[];
 	iconFrameMode: "always" | "never";
@@ -23,7 +24,7 @@ export interface Props {
 }
 
 export const StatusSelectorGroup: React.FC<Props> = ({
-	currentStatuses,
+	selection,
 	availableStatuses,
 	templates,
 	frontmatterTagName,
@@ -42,11 +43,41 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 		[onSelectedState, frontmatterTagName],
 	);
 
-	const handleSelectStatus = useCallback(
+	const fileCounts = useMemo(
+		() =>
+			new Map(
+				selection.entries.map((entry) => [
+					entry.identifier,
+					entry.fileCount,
+				]),
+			),
+		[selection],
+	);
+
+	const getFileCount = useCallback(
+		(status: NoteStatus) =>
+			fileCounts.get(BaseNoteStatusService.getStatusIdentifier(status)) ??
+			0,
+		[fileCounts],
+	);
+
+	// With several notes, a status that only some have is added to the rest;
+	// it is only removed once every note has it.
+	const handleToggleStatus = useCallback(
 		(status: NoteStatus) => {
-			onSelectedState(frontmatterTagName, status, "select");
+			const hasAll = getFileCount(status) === selection.fileCount;
+			onSelectedState(
+				frontmatterTagName,
+				status,
+				hasAll ? "unselected" : "select",
+			);
 		},
-		[onSelectedState, frontmatterTagName],
+		[
+			getFileCount,
+			selection.fileCount,
+			onSelectedState,
+			frontmatterTagName,
+		],
 	);
 
 	type TemplateViewOption = {
@@ -120,10 +151,11 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 		if (activeStatus && activeStatus.templateId) {
 			return activeStatus.templateId;
 		}
-		if (currentStatuses && currentStatuses.length > 0) {
-			const statusWithTemplate = currentStatuses.find(
-				(s) => s.templateId,
-			);
+		const knownStatuses = selection.entries
+			.filter((entry) => !entry.isUnknown)
+			.map((entry) => entry.status);
+		if (knownStatuses.length > 0) {
+			const statusWithTemplate = knownStatuses.find((s) => s.templateId);
 			if (statusWithTemplate) {
 				return statusWithTemplate.templateId as string;
 			}
@@ -158,9 +190,7 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 		setSearchFilter,
 	} = useKeyboardNavigation({
 		availableStatuses: statusesForView,
-		currentStatuses,
-		onSelectStatus: handleSelectStatus,
-		onRemoveStatus: handleRemoveStatus,
+		onToggleStatus: handleToggleStatus,
 	});
 
 	return (
@@ -211,21 +241,18 @@ export const StatusSelectorGroup: React.FC<Props> = ({
 				) : (
 					<StatusSelector
 						availableStatuses={filteredStatuses}
-						currentStatuses={currentStatuses}
+						totalFiles={selection.fileCount}
+						getFileCount={getFileCount}
 						focusedIndex={focusedIndex}
 						iconFrameMode={iconFrameMode}
 						iconColorMode={iconColorMode}
-						onToggleStatus={(status, selected) =>
-							selected
-								? handleSelectStatus(status)
-								: handleRemoveStatus(status)
-						}
+						onToggleStatus={handleToggleStatus}
 					/>
 				)}
 			</SettingItem>
 
 			<CurrentStatusChips
-				currentStatuses={currentStatuses}
+				selection={selection}
 				onRemoveStatus={handleRemoveStatus}
 			/>
 		</div>

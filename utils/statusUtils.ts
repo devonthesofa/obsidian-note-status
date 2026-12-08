@@ -2,18 +2,6 @@ import { NoteStatus } from "@/types/noteStatus";
 import { TFile } from "obsidian";
 
 /**
- * Checks if a status is selected in the current statuses array
- */
-export const isStatusSelected = (
-	status: NoteStatus,
-	currentStatuses: NoteStatus[],
-): boolean => {
-	return currentStatuses.some(
-		(s) => s.name === status.name && s.templateId === status.templateId,
-	);
-};
-
-/**
  * Generates a tooltip string for a status
  */
 export const getStatusTooltip = (status: NoteStatus): string => {

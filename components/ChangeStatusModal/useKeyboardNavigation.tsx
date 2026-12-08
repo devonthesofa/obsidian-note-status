@@ -3,16 +3,13 @@ import { NoteStatus } from "@/types/noteStatus";
 
 interface UseKeyboardNavigationProps {
 	availableStatuses: NoteStatus[];
-	currentStatuses: NoteStatus[];
-	onSelectStatus: (status: NoteStatus) => void;
-	onRemoveStatus: (status: NoteStatus) => void;
+	/** The same action as clicking the status. */
+	onToggleStatus: (status: NoteStatus) => void;
 }
 
 export const useKeyboardNavigation = ({
 	availableStatuses,
-	currentStatuses,
-	onSelectStatus,
-	onRemoveStatus,
+	onToggleStatus,
 }: UseKeyboardNavigationProps) => {
 	const [focusedIndex, setFocusedIndex] = useState(-1);
 	const [searchFilter, setSearchFilter] = useState("");
@@ -82,17 +79,7 @@ export const useKeyboardNavigation = ({
 						focusedIndex < filteredStatuses.length
 					) {
 						e.preventDefault();
-						const status = filteredStatuses[focusedIndex];
-						const isSelected = currentStatuses.some(
-							(s) =>
-								s.name === status.name &&
-								s.templateId === status.templateId,
-						);
-						if (isSelected) {
-							onRemoveStatus(status);
-						} else {
-							onSelectStatus(status);
-						}
+						onToggleStatus(filteredStatuses[focusedIndex]);
 					}
 					break;
 				case "Backspace":
@@ -122,14 +109,7 @@ export const useKeyboardNavigation = ({
 					break;
 			}
 		},
-		[
-			filteredStatuses,
-			focusedIndex,
-			currentStatuses,
-			onRemoveStatus,
-			onSelectStatus,
-			searchRef,
-		],
+		[filteredStatuses, focusedIndex, onToggleStatus, searchRef],
 	);
 
 	useEffect(() => {

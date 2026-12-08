@@ -5,6 +5,8 @@ import {
 	NoteStatus as NoteStatusType,
 	StatusIdentifier,
 	ScopedStatusName,
+	StatusSelection,
+	StatusSelectionEntry,
 } from "@/types/noteStatus";
 import settingsService from "@/core/settingsService";
 import eventBus from "./eventBus";
@@ -12,6 +14,7 @@ import statusStoreManager from "./statusStoreManager";
 import type { StatusStore } from "./statusStores/types";
 import { resolveFrontmatterKeysForStatus } from "@/utils/frontmatterMappings";
 import { getFrontmatterKeysForFile } from "./statusKeyHelpers";
+import { getUnknownStatusColor } from "@/utils/statusColor";
 
 export abstract class BaseNoteStatusService {
 	static app: App;
@@ -61,6 +64,95 @@ export abstract class BaseNoteStatusService {
 		}
 
 		return availableStatuses.find((s) => s.name === parsed.name);
+	}
+
+	/** The identifier that names a status: "templateId:name" or its name. */
+	static getStatusIdentifier(status: ScopedStatusName): string {
+		return BaseNoteStatusService.formatStatusIdentifier({
+			templateId: status.templateId,
+			name: status.name,
+		});
+	}
+
+	/**
+	 * The identifier of the status a stored value resolves to, so "wip" and
+	 * "colorful:wip" compare equal when they name the same status. A value
+	 * that is not a configured status stays as it is.
+	 */
+	static getCanonicalIdentifier(value: string): string {
+		const resolved =
+			BaseNoteStatusService.resolveStatusFromIdentifier(value);
+		return resolved
+			? BaseNoteStatusService.getStatusIdentifier(resolved)
+			: value;
+	}
+
+	/** A stored value that is not a configured status, shown as unknown. */
+	static createUnknownStatus(value: string): NoteStatus {
+		return {
+			name: value,
+			icon: settingsService.settings.unknownStatusIcon || "❓",
+			lucideIcon: settingsService.settings.unknownStatusLucideIcon || "",
+			color: getUnknownStatusColor(),
+		};
+	}
+
+	/**
+	 * The statuses a file has in any status key: canonical identifier → the
+	 * first stored value that names it.
+	 */
+	static getFileStatusIdentifiers(file: TFile): Map<string, string> {
+		const found = new Map<string, string>();
+		let store: StatusStore;
+		try {
+			store = statusStoreManager.getStoreForFile(file);
+		} catch {
+			return found;
+		}
+		getFrontmatterKeysForFile(file).forEach((key) => {
+			store.getStatuses(file, key).forEach((value) => {
+				const identifier =
+					BaseNoteStatusService.getCanonicalIdentifier(value);
+				if (!found.has(identifier)) found.set(identifier, value);
+			});
+		});
+		return found;
+	}
+
+	protected abstract getFiles(): TFile[];
+
+	/**
+	 * Every status of the notes, known or not, with how many notes have it.
+	 * Used by the status selector, which needs partial and unknown values
+	 * that the grouped statuses leave out.
+	 */
+	getSelection(): StatusSelection {
+		const files = this.getFiles();
+		const entries = new Map<string, StatusSelectionEntry>();
+		files.forEach((file) => {
+			BaseNoteStatusService.getFileStatusIdentifiers(file).forEach(
+				(value, identifier) => {
+					const entry = entries.get(identifier);
+					if (entry) {
+						entry.fileCount++;
+						return;
+					}
+					const status =
+						BaseNoteStatusService.resolveStatusFromIdentifier(
+							value,
+						);
+					entries.set(identifier, {
+						identifier,
+						status:
+							status ??
+							BaseNoteStatusService.createUnknownStatus(value),
+						fileCount: 1,
+						isUnknown: !status,
+					});
+				},
+			);
+		});
+		return { fileCount: files.length, entries: [...entries.values()] };
 	}
 
 	private static allEnabledTemplatesStatuses(): NoteStatusType[] {
@@ -171,6 +263,10 @@ export class NoteStatusService extends BaseNoteStatusService {
 
 	private isMarkdownFile(): boolean {
 		return this.file.extension === "md";
+	}
+
+	protected getFiles(): TFile[] {
+		return [this.file];
 	}
 
 	private collectIdentifiersForFile(): string[] {
@@ -352,11 +448,24 @@ export class NoteStatusService extends BaseNoteStatusService {
 		frontmatterTagName: string,
 		status: NoteStatus,
 	): Promise<boolean> {
-		const targetKeys = this.resolveTargetKeys(frontmatterTagName, status, {
-			includeSourceKey: true,
-		});
+		const target = BaseNoteStatusService.getStatusIdentifier(status);
+		// Also the other status keys that hold it: the selector lists the
+		// statuses of every key, so removing one must clear it everywhere.
+		const otherKeys = getFrontmatterKeysForFile(this.file).filter((key) =>
+			this.statusStore
+				.getStatuses(this.file, key)
+				.some((value) => this.namesStatus(value, target)),
+		);
+		const targetKeys = Array.from(
+			new Set([
+				...this.resolveTargetKeys(frontmatterTagName, status, {
+					includeSourceKey: true,
+				}),
+				...otherKeys,
+			]),
+		);
 		const removed = await this.runAcrossKeys(targetKeys, (key) =>
-			this.removeStatusFromKey(key, status),
+			this.removeStatusFromKey(key, target),
 		);
 
 		if (removed) {
@@ -367,42 +476,28 @@ export class NoteStatusService extends BaseNoteStatusService {
 		return removed;
 	}
 
+	/** Whether a stored value names the status, in any of its forms. */
+	private namesStatus(value: string, identifier: string): boolean {
+		return (
+			value === identifier ||
+			BaseNoteStatusService.getCanonicalIdentifier(value) === identifier
+		);
+	}
+
 	private async removeStatusFromKey(
 		frontmatterTagName: string,
-		status: NoteStatus,
+		identifier: string,
 	): Promise<boolean> {
-		const targetIdentifier = status.templateId
-			? BaseNoteStatusService.formatStatusIdentifier({
-					templateId: status.templateId,
-					name: status.name,
-				})
-			: status.name;
-
 		return this.statusStore.mutateStatuses(
 			this.file,
 			frontmatterTagName,
 			(current) => {
-				if (!current.length) {
-					return { hasChanged: false };
-				}
-
-				let i = current.findIndex(
-					(statusName: string) => statusName === targetIdentifier,
+				const nextStatuses = current.filter(
+					(value) => !this.namesStatus(value, identifier),
 				);
-
-				if (i === -1 && status.templateId) {
-					i = current.findIndex(
-						(statusName: string) => statusName === status.name,
-					);
-				}
-
-				if (i === -1) {
-					return { hasChanged: false };
-				}
-
-				const nextStatuses = [...current];
-				nextStatuses.splice(i, 1);
-				return { hasChanged: true, nextStatuses };
+				return nextStatuses.length === current.length
+					? { hasChanged: false }
+					: { hasChanged: true, nextStatuses };
 			},
 			this.getStoreOptions(),
 		);
@@ -564,8 +659,12 @@ export class NoteStatusService extends BaseNoteStatusService {
 					return { hasChanged: true, nextStatuses: newValue };
 				}
 
-				const exactMatch = current.findIndex(
-					(statusName: string) => statusName === formattedIdentifier,
+				const target =
+					BaseNoteStatusService.getCanonicalIdentifier(
+						formattedIdentifier,
+					);
+				const exactMatch = current.findIndex((statusName: string) =>
+					this.namesStatus(statusName, target),
 				);
 
 				if (exactMatch !== -1) {
@@ -607,6 +706,10 @@ export class MultipleNoteStatusService extends BaseNoteStatusService {
 
 	selectedFilesQTY() {
 		return this.files.length;
+	}
+
+	protected getFiles(): TFile[] {
+		return this.files;
 	}
 
 	public populateStatuses(): void {
@@ -671,8 +774,23 @@ export class MultipleNoteStatusService extends BaseNoteStatusService {
 		frontmatterTagName: string,
 		statusIdentifier: StatusIdentifier,
 	): Promise<boolean> {
+		const target = BaseNoteStatusService.getCanonicalIdentifier(
+			typeof statusIdentifier === "string"
+				? statusIdentifier
+				: BaseNoteStatusService.formatStatusIdentifier(
+						statusIdentifier,
+					),
+		);
+		// A note that already has it, maybe in another key or written as a
+		// bare name, is left as it is.
+		const filesWithout = this.files.filter(
+			(file) =>
+				!BaseNoteStatusService.getFileStatusIdentifiers(file).has(
+					target,
+				),
+		);
 		const results = await Promise.all(
-			this.files.map(async (file) => {
+			filesWithout.map(async (file) => {
 				const noteStatusService = new NoteStatusService(file);
 				return noteStatusService.addStatus(
 					frontmatterTagName,
