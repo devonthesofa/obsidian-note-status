@@ -26,6 +26,7 @@ export const SETTINGS_GROUPS: Record<SyncGroup, (keyof PluginSettings)[]> = {
 		"fileExplorerUnderlineFileName",
 		"showStatusPillsInBases",
 		"basesStatusPropertyLabels",
+		"basesCardStatusOverflow",
 		"unknownStatusIcon",
 		"unknownStatusLucideIcon",
 		"unknownStatusColor",

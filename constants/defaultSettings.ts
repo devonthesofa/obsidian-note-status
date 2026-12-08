@@ -24,6 +24,7 @@ export const DEFAULT_PLUGIN_SETTINGS: PluginSettings = {
 	fileExplorerStatusDot: false,
 	fileExplorerUnderlineFileName: false,
 	showStatusPillsInBases: true,
+	basesCardStatusOverflow: "group",
 	basesStatusPropertyLabels: { "obsidian-note-status": "Status" },
 	enableExperimentalFeatures: true,
 	enableStatusDashboard: true,

@@ -327,6 +327,18 @@ export const BasesSettings: React.FC<Props> = ({ settings, onChange }) => (
 			/>
 		</SettingItem>
 
+		<SettingItem setting="basesCardStatusOverflow">
+			<Select
+				options={[
+					{ value: "group", display: "Group in a counter" },
+					{ value: "scroll", display: "Scroll horizontally" },
+					{ value: "wrap", display: "Wrap and scroll vertically" },
+				]}
+				defaultValue={settings.basesCardStatusOverflow}
+				onChange={(value) => onChange("basesCardStatusOverflow", value)}
+			/>
+		</SettingItem>
+
 		<SettingItem setting="basesStatusPropertyLabels" vertical>
 			<BasesPropertyLabelsSettings
 				settings={settings}

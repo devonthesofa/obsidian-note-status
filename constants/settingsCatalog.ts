@@ -264,6 +264,13 @@ export const SEARCHABLE_SETTINGS = {
 			"Show the status property values in Bases card and table views as pills with the status color and icon. Add the status property to a view to see them.",
 		aliases: ["cards", "table", "pill", "base"],
 	},
+	basesCardStatusOverflow: {
+		section: "bases",
+		name: "Statuses that do not fit on a card",
+		description:
+			"A card shows each property on one line. Group the extra statuses in a counter that lists them on hover, scroll them horizontally, or wrap them and scroll vertically.",
+		aliases: ["overflow", "scroll", "wrap", "group", "counter"],
+	},
 	basesStatusPropertyLabels: {
 		section: "bases",
 		name: "Status property labels on cards",

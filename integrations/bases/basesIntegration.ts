@@ -7,6 +7,7 @@ import { PluginSettings } from "@/types/pluginSettings";
 import { resolveLucideIconName } from "@/utils/iconUtils";
 import { resolveStatusColor } from "@/utils/statusColor";
 import { Plugin, WorkspaceLeaf, setIcon } from "obsidian";
+import { StatusesInfoPopup } from "../popups/statusesInfoPopupIntegration";
 
 const BASES_VIEW_TYPE = "bases";
 
@@ -14,6 +15,7 @@ const BASES_VIEW_TYPE = "bases";
 const RELEVANT_SETTINGS: ReadonlySet<keyof PluginSettings> = new Set([
 	"showStatusPillsInBases",
 	"basesStatusPropertyLabels",
+	"basesCardStatusOverflow",
 	"tagPrefix",
 	"statusFrontmatterMappings",
 	"templates",
@@ -49,6 +51,20 @@ const NOTE_PROPERTY_PREFIX = "note.";
 const ORIGINAL_LABEL_ATTR = "noteStatusOriginalLabel";
 
 /**
+ * Card properties have a fixed height of one line, so the status values that
+ * do not fit are grouped or made scrollable, as configured.
+ */
+const CARD_PROPERTY_CLASS = "bases-cards-property";
+const VALUE_LIST_SELECTOR = ".value-list-container";
+const OVERFLOW_CLASS_PREFIX = "note-status-bases-overflow--";
+const MORE_CLASS = "note-status-bases-more";
+/** Hides a grouped value. A class, so hiding it does not wake the observer. */
+const GROUPED_VALUE_CLASS = "note-status-bases-grouped";
+const CARD_LINE_SELECTOR = ".bases-cards-line";
+/** Marks a scrollable line that has more values past its visible end. */
+const HAS_MORE_CLASS = "note-status-bases-has-more";
+
+/**
  * Styles the status property values shown in Bases views (Obsidian 1.9+) with
  * the color and icon of each status, and shows the label configured for each
  * status frontmatter key instead of the key on cards.
@@ -62,6 +78,8 @@ export class BasesIntegration {
 	private plugin: Plugin;
 	private observers = new Map<HTMLElement, MutationObserver>();
 	private pendingFrames = new Map<HTMLElement, number>();
+	/** Lines that already listen to scroll and wheel events. */
+	private scrollingLines = new WeakSet<HTMLElement>();
 
 	private readonly SETTINGS_SUBSCRIPTION_ID = "bases-integration-settings";
 
@@ -145,6 +163,10 @@ export class BasesIntegration {
 				childList: true,
 				subtree: true,
 				characterData: true,
+				// Bases sizes and places the cards with inline styles: regroup
+				// the values when a card changes size.
+				attributes: true,
+				attributeFilter: ["style"],
 			});
 			this.observers.set(container, observer);
 			this.scheduleProcessing(container);
@@ -181,6 +203,7 @@ export class BasesIntegration {
 				if (!showPills) {
 					return;
 				}
+				this.applyCardOverflow(property);
 				property
 					.querySelectorAll<HTMLElement>(LIST_VALUE_SELECTOR)
 					.forEach((element) =>
@@ -242,6 +265,171 @@ export class BasesIntegration {
 		}
 		labelEl.dataset[ORIGINAL_LABEL_ATTR] = key;
 		labelEl.setText(label);
+	}
+
+	/**
+	 * Groups or scrolls the status values of a card that do not fit in its
+	 * one-line property. Grouping keeps the first value and replaces the rest
+	 * with a "+N" counter that shows every status on hover, like the file
+	 * explorer.
+	 */
+	private applyCardOverflow(property: HTMLElement): void {
+		if (!property.hasClass(CARD_PROPERTY_CLASS)) {
+			return;
+		}
+		const mode = settingsService.settings.basesCardStatusOverflow;
+		const modeClass = `${OVERFLOW_CLASS_PREFIX}${mode}`;
+		if (!property.hasClass(modeClass)) {
+			this.clearCardOverflow(property);
+			property.addClass(modeClass);
+		}
+		const line = property.querySelector<HTMLElement>(CARD_LINE_SELECTOR);
+		if (!line) {
+			return;
+		}
+		if (mode !== "group") {
+			this.setUpScrolling(line, mode);
+			return;
+		}
+
+		const list = property.querySelector<HTMLElement>(VALUE_LIST_SELECTOR);
+		if (list) {
+			this.groupValues(property, line, list);
+		}
+	}
+
+	/**
+	 * The line is too short for a visible scrollbar, so it is hidden: a fade
+	 * shows that there are more values, and the mouse wheel scrolls the line
+	 * horizontally until its end, then the cards as usual.
+	 */
+	private setUpScrolling(line: HTMLElement, mode: "scroll" | "wrap"): void {
+		const updateHint = () =>
+			line.toggleClass(HAS_MORE_CLASS, this.hasMoreToScroll(line, mode));
+		updateHint();
+		if (this.scrollingLines.has(line)) {
+			return;
+		}
+		this.scrollingLines.add(line);
+		line.addEventListener("scroll", updateHint, { passive: true });
+		if (mode === "scroll") {
+			line.addEventListener("wheel", (event) => {
+				if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
+					return;
+				}
+				const maxScroll = line.scrollWidth - line.clientWidth;
+				const canScroll =
+					event.deltaY > 0
+						? line.scrollLeft < maxScroll - 1
+						: line.scrollLeft > 0;
+				if (!canScroll) {
+					return;
+				}
+				event.preventDefault();
+				line.scrollLeft += event.deltaY;
+			});
+		}
+	}
+
+	private hasMoreToScroll(
+		line: HTMLElement,
+		mode: "scroll" | "wrap",
+	): boolean {
+		return mode === "scroll"
+			? line.scrollLeft + line.clientWidth < line.scrollWidth - 1
+			: line.scrollTop + line.clientHeight < line.scrollHeight - 1;
+	}
+
+	/**
+	 * Shows the values that fit in the line and groups the rest in a "+N"
+	 * counter. Only the counter text is a DOM change that the observer sees, and
+	 * it only changes when the count does, so a pass that finds nothing new
+	 * changes nothing.
+	 */
+	private groupValues(
+		property: HTMLElement,
+		line: HTMLElement,
+		list: HTMLElement,
+	): void {
+		const values = Array.from(
+			list.querySelectorAll<HTMLElement>(
+				`:scope > ${LIST_VALUE_SELECTOR}`,
+			),
+		);
+		let counter = list.querySelector<HTMLElement>(
+			`:scope > .${MORE_CLASS}`,
+		);
+		if (values.length <= 1) {
+			counter?.remove();
+			values.forEach((value) => value.removeClass(GROUPED_VALUE_CLASS));
+			return;
+		}
+		if (!counter) {
+			counter = list.createSpan({ cls: MORE_CLASS });
+			counter.addEventListener("mouseenter", () =>
+				this.openStatusesPopup(property, list),
+			);
+			counter.addEventListener("mouseleave", () =>
+				StatusesInfoPopup.close(),
+			);
+		}
+
+		values.forEach((value) => value.removeClass(GROUPED_VALUE_CLASS));
+		counter.addClass(GROUPED_VALUE_CLASS);
+		const overflows = () => line.scrollWidth > line.clientWidth;
+		let hidden = 0;
+		if (overflows()) {
+			counter.removeClass(GROUPED_VALUE_CLASS);
+			while (overflows() && hidden < values.length - 1) {
+				hidden += 1;
+				values[values.length - hidden]?.addClass(GROUPED_VALUE_CLASS);
+			}
+		}
+
+		const text = hidden > 0 ? `+${hidden}` : "";
+		if (counter.textContent !== text) {
+			counter.setText(text);
+		}
+	}
+
+	private openStatusesPopup(property: HTMLElement, list: HTMLElement): void {
+		const key = property
+			.getAttribute(PROPERTY_ATTR)
+			?.slice(NOTE_PROPERTY_PREFIX.length);
+		if (!key) {
+			return;
+		}
+		const statuses = Array.from(
+			list.querySelectorAll<HTMLElement>(
+				`:scope > ${LIST_VALUE_SELECTOR}`,
+			),
+		)
+			.map((element) => element.dataset[STYLED_VALUE_ATTR])
+			.filter((identifier): identifier is string => Boolean(identifier))
+			.map((identifier) =>
+				BaseNoteStatusService.resolveStatusFromIdentifier(identifier),
+			)
+			.filter((status): status is NoteStatus => Boolean(status));
+
+		StatusesInfoPopup.open({
+			statuses: { [key]: statuses },
+			defaultTagName: settingsService.settings.tagPrefix,
+		});
+	}
+
+	private clearCardOverflow(property: HTMLElement): void {
+		Array.from(property.classList)
+			.filter((cls) => cls.startsWith(OVERFLOW_CLASS_PREFIX))
+			.forEach((cls) => property.removeClass(cls));
+		property
+			.querySelectorAll(`.${MORE_CLASS}`)
+			.forEach((counter) => counter.remove());
+		property
+			.querySelectorAll(`.${GROUPED_VALUE_CLASS}`)
+			.forEach((value) => value.removeClass(GROUPED_VALUE_CLASS));
+		property
+			.querySelectorAll(`.${HAS_MORE_CLASS}`)
+			.forEach((line) => line.removeClass(HAS_MORE_CLASS));
 	}
 
 	/**
@@ -371,6 +559,10 @@ export class BasesIntegration {
 	}
 
 	private clearContainer(container: HTMLElement): void {
+		StatusesInfoPopup.close();
+		container
+			.querySelectorAll<HTMLElement>(`.${CARD_PROPERTY_CLASS}`)
+			.forEach((property) => this.clearCardOverflow(property));
 		container
 			.querySelectorAll<HTMLElement>(`[data-note-status-original-label]`)
 			.forEach((labelEl) => {
