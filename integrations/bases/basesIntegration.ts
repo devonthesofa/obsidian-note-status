@@ -13,6 +13,7 @@ const BASES_VIEW_TYPE = "bases";
 /** Settings that change which values are styled or how they look. */
 const RELEVANT_SETTINGS: ReadonlySet<keyof PluginSettings> = new Set([
 	"showStatusPillsInBases",
+	"basesStatusPropertyLabel",
 	"tagPrefix",
 	"statusFrontmatterMappings",
 	"templates",
@@ -40,9 +41,17 @@ const TEXT_CLASS = "note-status-bases-pill__text";
 const COLOR_VAR = "--note-status-pill-color";
 const STYLED_VALUE_ATTR = "noteStatusPill";
 
+/** Property label of each card. The table header is not marked with its property. */
+const CARD_LABEL_SELECTOR = ":scope > .bases-cards-label";
+const PROPERTY_ATTR = "data-property";
+const NOTE_PROPERTY_PREFIX = "note.";
+/** Original label of a relabeled card property, to restore it. */
+const ORIGINAL_LABEL_ATTR = "noteStatusOriginalLabel";
+
 /**
  * Styles the status property values shown in Bases views (Obsidian 1.9+) with
- * the color and icon of each status.
+ * the color and icon of each status, and shows a configurable label instead of
+ * the frontmatter key on cards.
  *
  * Bases has no API to decorate its built-in views, so this works on the values
  * it already renders: the user decides with Bases' own property picker whether
@@ -111,7 +120,10 @@ export class BasesIntegration {
 	 * observed for as long as it is open.
 	 */
 	private observeBasesViews(): void {
-		if (!settingsService.settings.showStatusPillsInBases) {
+		if (
+			!settingsService.settings.showStatusPillsInBases &&
+			!this.getPropertyLabel()
+		) {
 			return;
 		}
 
@@ -160,9 +172,18 @@ export class BasesIntegration {
 			return;
 		}
 
+		const showPills = settingsService.settings.showStatusPillsInBases;
+		const label = this.getPropertyLabel();
+
 		container
 			.querySelectorAll<HTMLElement>(propertySelector)
 			.forEach((property) => {
+				if (label) {
+					this.relabelProperty(property, label);
+				}
+				if (!showPills) {
+					return;
+				}
 				property
 					.querySelectorAll<HTMLElement>(LIST_VALUE_SELECTOR)
 					.forEach((element) =>
@@ -189,6 +210,28 @@ export class BasesIntegration {
 					this.styleTextValue(textValue);
 				}
 			});
+	}
+
+	private getPropertyLabel(): string {
+		return settingsService.settings.basesStatusPropertyLabel?.trim() ?? "";
+	}
+
+	/**
+	 * Shows `label` instead of the frontmatter key on a card property. A label
+	 * the user set in the base (a display name) differs from the key and is
+	 * kept as it is.
+	 */
+	private relabelProperty(property: HTMLElement, label: string): void {
+		const labelEl =
+			property.querySelector<HTMLElement>(CARD_LABEL_SELECTOR);
+		const key = property
+			.getAttribute(PROPERTY_ATTR)
+			?.slice(NOTE_PROPERTY_PREFIX.length);
+		if (!labelEl || !key || labelEl.textContent !== key) {
+			return;
+		}
+		labelEl.dataset[ORIGINAL_LABEL_ATTR] = key;
+		labelEl.setText(label);
 	}
 
 	/**
@@ -318,6 +361,12 @@ export class BasesIntegration {
 	}
 
 	private clearContainer(container: HTMLElement): void {
+		container
+			.querySelectorAll<HTMLElement>(`[data-note-status-original-label]`)
+			.forEach((labelEl) => {
+				labelEl.setText(labelEl.dataset[ORIGINAL_LABEL_ATTR] ?? "");
+				delete labelEl.dataset[ORIGINAL_LABEL_ATTR];
+			});
 		container
 			.querySelectorAll<HTMLElement>(`.${PILL_CLASS}`)
 			.forEach((pillEl) => {

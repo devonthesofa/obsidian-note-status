@@ -46,7 +46,7 @@ export const SETTINGS_SECTIONS = [
 		id: "bases",
 		label: "Bases",
 		description:
-			"Status pills for the status property in Bases card and table views.",
+			"Status pills and property label for the status property in Bases views.",
 	},
 	{
 		id: "unknown-appearance",
@@ -263,6 +263,13 @@ export const SEARCHABLE_SETTINGS = {
 		description:
 			"Show the status property values in Bases card and table views as pills with the status color and icon. Add the status property to a view to see them.",
 		aliases: ["cards", "table", "pill", "base"],
+	},
+	basesStatusPropertyLabel: {
+		section: "bases",
+		name: "Status property label on cards",
+		description:
+			"Label shown on Bases cards instead of the status frontmatter key (including mapped keys). Leave empty to show the key. A name set in the base itself is kept.",
+		aliases: ["display name", "rename", "property name"],
 	},
 
 	// Unknown / No-Status Appearance

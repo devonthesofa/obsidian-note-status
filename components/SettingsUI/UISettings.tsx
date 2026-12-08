@@ -325,6 +325,17 @@ export const BasesSettings: React.FC<Props> = ({ settings, onChange }) => (
 				}
 			/>
 		</SettingItem>
+
+		<SettingItem setting="basesStatusPropertyLabel">
+			<Input
+				variant="text"
+				value={settings.basesStatusPropertyLabel ?? ""}
+				onChange={(value) =>
+					onChange("basesStatusPropertyLabel", value)
+				}
+				placeholder={settings.tagPrefix}
+			/>
+		</SettingItem>
 	</div>
 );
 
