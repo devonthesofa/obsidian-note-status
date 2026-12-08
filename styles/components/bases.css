@@ -85,8 +85,9 @@
 }
 
 /* Card status values that do not fit in the one-line property */
+/* Two classes: it must win over the display of the counter and the pills. */
 .note-status-bases-overflow--group .value-list-gap,
-.note-status-bases-grouped {
+.note-status-bases-overflow--group .note-status-bases-grouped {
 	display: none;
 }
 
