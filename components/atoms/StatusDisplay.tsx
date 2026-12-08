@@ -184,15 +184,15 @@ export const StatusDisplay: FC<StatusDisplayProps> = memo(
 					className="template-status-chip"
 					onClick={handleClick}
 					data-clickable={!!onClick}
+					title={getStatusTooltip(status)}
+					style={
+						status.color
+							? ({
+									"--template-status-color": status.color,
+								} as CSSProperties)
+							: undefined
+					}
 				>
-					<span
-						className="template-status-color-dot"
-						style={
-							{
-								"--dot-color": status.color,
-							} as CSSProperties
-						}
-					/>
 					<span className="template-status-chip__label">
 						<span className="template-status-chip__icon">
 							{iconNode}

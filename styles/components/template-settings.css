@@ -66,139 +66,129 @@
 	gap: var(--size-4-2);
 }
 
-/* Template Item Updates */
+/* Template list item */
 .template-item {
-	position: relative;
 	display: flex;
-	align-items: stretch;
+	flex-direction: column;
+	gap: var(--size-4-1);
+	padding: var(--size-4-3) var(--size-4-4);
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-m);
 	background: var(--background-primary-alt);
-	transition: all var(--anim-duration-fast) ease;
-	overflow: hidden;
+	transition: border-color var(--anim-duration-fast) ease;
 }
 
 .template-item:hover {
-	background: var(--background-modifier-hover);
 	border-color: var(--background-modifier-border-hover);
-	box-shadow: 0 2px 8px var(--shadow-color);
 }
 
-.template-item.disabled {
-	opacity: 0.85;
+/* A disabled template stays readable, its statuses step back. */
+.template-item.is-disabled .template-item__name,
+.template-item.is-disabled .template-statuses {
+	opacity: 0.55;
 }
 
-.template-item.enabled {
-	background: var(--background-modifier-hover);
-	border-color: var(--interactive-accent);
-	box-shadow: 0 0 0 1px var(--interactive-accent);
-}
-
-.template-item.enabled .setting-item-name {
-	font-weight: var(--font-bold);
-}
-
-.template-item.enabled:hover {
-	box-shadow:
-		0 2px 8px var(--shadow-color),
-		0 0 0 1px var(--interactive-accent);
-}
-
-.template-item .selectable-list-item.template-item-content {
-	flex: 1;
-	border: none;
-	border-radius: 0;
-	background: transparent;
-}
-
-.template-item-main {
-	flex: 1;
-}
-
-.template-header {
+.template-item__header {
 	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+}
+
+.template-item__title {
+	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--size-2-2);
-	margin-bottom: var(--size-2-1);
+	min-width: 0;
 }
 
-.template-badges {
-	display: flex;
-	gap: var(--size-2-2);
-}
-
-.template-badge {
-	display: inline-flex;
-	align-items: center;
-	padding: 2px 8px;
-	border-radius: var(--radius-s);
-	font-size: 10px;
-	font-weight: var(--font-bold);
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-}
-
-.badge-success {
-	background-color: var(--background-modifier-success);
-	color: var(--text-on-accent);
-}
-
-.badge-muted {
-	background-color: var(--background-modifier-border);
-	color: var(--text-muted);
-}
-
-.badge-accent {
-	background-color: var(--interactive-accent);
-	color: var(--text-on-accent);
-}
-
-.badge-warning {
-	background-color: var(--background-modifier-warning);
-	color: var(--text-on-accent);
-}
-
-.badge-info {
-	background-color: var(--background-modifier-info);
-	color: var(--text-on-accent);
-}
-
-/* Template Item Actions */
-.template-item-actions {
-	display: flex;
-	flex-direction: column;
-	padding: var(--size-4-2);
-	gap: var(--size-2-1);
-	background: var(--background-modifier-border);
-	border-left: 1px solid var(--background-modifier-border-hover);
-	min-width: 44px;
-	align-items: center;
-	justify-content: center;
-}
-
-.template-item-actions button,
-.template-item-actions a {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	padding: var(--size-4-1);
-	border-radius: var(--radius-s);
-	color: var(--text-muted);
-	background: transparent;
-	border: none;
-	cursor: pointer;
-	transition: all var(--anim-duration-fast) ease;
-	text-decoration: none;
-}
-
-.template-item-actions button:hover,
-.template-item-actions a:hover {
-	background: var(--interactive-hover);
+.template-item__name {
+	font-weight: var(--font-semibold);
 	color: var(--text-normal);
 }
 
-.template-item-actions .template-marketplace-btn {
+.template-item__controls {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--size-2-1);
+}
+
+.template-item__controls .checkbox-container {
+	margin-inline-start: var(--size-4-2);
+}
+
+/* Actions show on hover or focus so the list stays calm; touch devices
+   cannot hover, so they always see them. */
+.template-item__action {
+	opacity: 0;
+	transition: opacity var(--anim-duration-fast) ease;
+}
+
+.template-item:hover .template-item__action,
+.template-item:focus-within .template-item__action,
+.is-mobile .template-item__action {
+	opacity: 1;
+}
+
+.template-item__action--danger:hover {
+	color: var(--text-error);
+}
+
+.template-item__description {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.template-item__author a {
 	color: var(--text-accent);
+	text-decoration: none;
+}
+
+.template-item__author a:hover {
+	text-decoration: underline;
+}
+
+.template-statuses {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-2-2);
+	margin-top: var(--size-2-2);
+}
+
+/* Small labels on templates and marketplace cards */
+.template-badge {
+	--template-badge-color: var(--text-muted);
+	display: inline-flex;
+	align-items: center;
+	padding: 1px var(--size-2-3);
+	border-radius: var(--radius-s);
+	background-color: color-mix(
+		in srgb,
+		var(--template-badge-color) 15%,
+		transparent
+	);
+	color: var(--template-badge-color);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-medium);
+	line-height: var(--line-height-tight);
+}
+
+.badge-neutral {
+	--template-badge-color: var(--text-muted);
+}
+
+.badge-accent {
+	--template-badge-color: var(--text-accent);
+}
+
+.badge-info {
+	--template-badge-color: var(--color-blue);
+}
+
+.badge-warning {
+	--template-badge-color: var(--color-orange);
 }
 
 /* Template Editor Modal */
@@ -220,6 +210,7 @@
 
 .template-editor-modal__header h2 {
 	margin: 0;
+	padding: 0;
 	font-size: var(--font-ui-larger);
 	font-weight: var(--font-bold);
 	color: var(--text-normal);
@@ -287,23 +278,6 @@
 
 .template-editor-modal__actions .mod-cta:disabled:hover {
 	transform: none;
-}
-
-.template-author-info {
-	display: block;
-	font-size: var(--font-ui-smaller);
-	color: var(--text-muted);
-	margin-top: var(--size-2-1);
-	font-style: italic;
-}
-
-.template-author-info a {
-	color: var(--text-accent);
-	text-decoration: none;
-}
-
-.template-author-info a:hover {
-	text-decoration: underline;
 }
 
 /* Marketplace Share Modal */
@@ -380,14 +354,30 @@
 /* Marketplace Browse Modal */
 .marketplace-header-content {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
 	align-items: center;
 	width: 100%;
-	gap: var(--size-4-4);
+	gap: var(--size-4-2) var(--size-4-4);
+}
+
+/* The filters get their own row under the title: next to it, the search
+   was left with a few characters of room. */
+.marketplace-filters {
+	display: flex;
+	flex: 1 1 100%;
+	gap: var(--size-4-2);
+	min-width: 0;
+}
+
+.marketplace-filters .note-status-input--search {
+	flex: 1 1 auto;
+	min-width: 120px;
 }
 
 .marketplace-header-content h2 {
 	margin: 0;
+	padding: 0;
 	white-space: nowrap;
 }
 
@@ -426,6 +416,7 @@
 
 .marketplace-card-meta {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--size-2-2);
 }
@@ -463,9 +454,10 @@
 }
 
 .marketplace-card-actions button.marketplace-install-btn.installed {
-	background: var(--background-modifier-success-accent);
-	color: var(--text-on-accent);
-	opacity: 0.8;
+	background: var(--background-modifier-hover);
+	box-shadow: none;
+	color: var(--text-success);
+	opacity: 1;
 	cursor: default;
 }
 
@@ -494,18 +486,6 @@
 @media (max-width: 768px) {
 	.template-settings-actions {
 		flex-direction: column;
-	}
-
-	.template-item {
-		flex-direction: column;
-	}
-
-	.template-item-actions {
-		flex-direction: row;
-		border-left: none;
-		border-top: 1px solid var(--background-modifier-border-hover);
-		min-width: unset;
-		padding: var(--size-2-3) var(--size-4-2);
 	}
 
 	.template-editor-modal {
